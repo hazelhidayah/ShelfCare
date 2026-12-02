@@ -10,8 +10,6 @@ ShelfCare is a mobile-first progressive web app. Its frontend follows ports-and-
 | Barcode | Barcode-to-product lookup only | `BarcodeService` |
 | Ingredients | Ingredient risk/profile analysis only | `IngredientService` |
 | Routines | Routine definitions and completion events | `RoutineService` |
-| Reminders | Reminder preferences and scheduling | `ReminderService` |
-| Community | Posts, reactions and social feed | `CommunityService` |
 | Insights | Daily insight rotation and saved notebook | `InsightService` |
 | Calendar | Daily skin diary, routine history and product usage | `CalendarService` |
 

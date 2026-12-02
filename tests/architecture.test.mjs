@@ -13,7 +13,7 @@ async function filesUnder(directory) {
 
 test("declares one contract for every bounded service", async () => {
   const contracts = await readFile(path.join(root, "src/services/contracts.ts"), "utf8");
-  for (const service of ["ProductTrackingService", "BarcodeService", "IngredientService", "RoutineService", "ReminderService", "CommunityService", "InsightService", "CalendarService"]) assert.match(contracts, new RegExp(`interface ${service}`));
+  for (const service of ["ProductTrackingService", "BarcodeService", "IngredientService", "RoutineService", "InsightService", "CalendarService"]) assert.match(contracts, new RegExp(`interface ${service}`));
 });
 
 test("feature modules never depend on concrete service adapters", async () => {

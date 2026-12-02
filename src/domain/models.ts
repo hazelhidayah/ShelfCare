@@ -55,20 +55,6 @@ export type RoutinePeriod = "morning" | "night";
 
 export const MAX_ROUTINE_STEPS = 15;
 
-export type Reminder = Readonly<{
-  id: string;
-  productId: string;
-  daysBefore: number;
-  enabled: boolean;
-}>;
-
-export type CommunityPost = Readonly<{
-  id: string;
-  author: string;
-  body: string;
-  likes: number;
-}>;
-
 export type Insight = Readonly<{
   id: string;
   title: string;

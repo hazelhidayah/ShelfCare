@@ -1,5 +1,5 @@
 import { Result } from "@/src/core/result";
-import { BarcodeMatch, CalendarCheckIn, CalendarDay, CommunityPost, IngredientFinding, Insight, NewProduct, Product, Reminder, RoutinePeriod, RoutineStep } from "@/src/domain/models";
+import { BarcodeMatch, CalendarCheckIn, CalendarDay, IngredientFinding, Insight, NewProduct, Product, RoutinePeriod, RoutineStep } from "@/src/domain/models";
 
 // Every bounded context owns its contract. UI code never imports an adapter.
 export interface ProductTrackingService {
@@ -22,16 +22,6 @@ export interface RoutineService {
   replace(period: RoutinePeriod, steps: readonly RoutineStep[]): Promise<Result<readonly RoutineStep[]>>;
 }
 
-export interface ReminderService {
-  list(): Promise<Result<readonly Reminder[]>>;
-  setExpiryReminder(productId: string, daysBefore: number): Promise<Result<Reminder>>;
-}
-
-export interface CommunityService {
-  feed(): Promise<Result<readonly CommunityPost[]>>;
-  like(postId: string): Promise<Result<CommunityPost>>;
-}
-
 export interface InsightService {
   getDaily(date: Date): Promise<Result<Insight>>;
   listFavourites(): Promise<Result<readonly Insight[]>>;
@@ -49,8 +39,6 @@ export type ServiceContainer = Readonly<{
   barcode: BarcodeService;
   ingredients: IngredientService;
   routines: RoutineService;
-  reminders: ReminderService;
-  community: CommunityService;
   insights: InsightService;
   calendar: CalendarService;
 }>;

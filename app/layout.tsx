@@ -11,13 +11,14 @@ export async function generateMetadata(): Promise<Metadata> {
   const origin = `${protocol}://${host}`;
   return {
     title: "ShelfCare — Your beauty shelf, cared for",
-    description: "Track makeup and skincare freshness, routines, reminders, and shelf health in one calm daily companion.",
+    description: "Track makeup and skincare freshness, routines, expiry dates, and shelf health in one calm daily companion.",
     openGraph: {
       title: "ShelfCare — Your beauty shelf, cared for",
       description: "A calm daily companion for your makeup, skincare, and routines.",
       images: [{ url: `${origin}/og.png`, width: 1200, height: 630, alt: "ShelfCare beauty tracker" }],
     },
     twitter: { card: "summary_large_image", images: [`${origin}/og.png`] },
+    icons: { icon: "/favicon.svg" },
     manifest: "/manifest.webmanifest",
     appleWebApp: { capable: true, statusBarStyle: "default", title: "ShelfCare" },
   };

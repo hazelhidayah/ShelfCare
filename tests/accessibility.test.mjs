@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+
+const root = path.resolve(new URL("..", import.meta.url).pathname);
+const read = (file) => readFile(path.join(root, file), "utf8");
+
+test("visible CSS text never drops below the 12px floor", async () => {
+  const css = await read("app/globals.css");
+  const pixelSizes = [...css.matchAll(/font-size\s*:\s*(\d+(?:\.\d+)?)px/g)].map((match) => Number(match[1]));
+  assert.ok(pixelSizes.length > 0, "expected explicit font-size declarations");
+  assert.deepEqual(pixelSizes.filter((size) => size < 12), []);
+});
+
+test("primary navigation and toggle controls expose their state", async () => {
+  const page = await read("app/page.tsx");
+  assert.match(page, /aria-current=\{activeTab === tab\.name \? "page"/);
+  assert.match(page, /aria-pressed=\{filter === item\}/);
+  assert.match(page, /aria-pressed=\{shelfLayout === "grid"\}/);
+  assert.match(page, /aria-pressed=\{shelfLayout === "list"\}/);
+});
+
+test("sheets trap focus, support Escape and confirm dirty dismissal", async () => {
+  const controls = await read("src/ui/sheet-controls.tsx");
+  assert.match(controls, /event\.key === "Escape"/);
+  assert.match(controls, /event\.key !== "Tab"/);
+  assert.match(controls, /Discard your unsaved changes\?/);
+  assert.match(controls, /sheet-close-button/);
+});
+
+test("reachable UI does not advertise unsupported online or notification features", async () => {
+  const files = await Promise.all([
+    read("app/page.tsx"),
+    read("src/features/auth/account-sheet.tsx"),
+    read("src/features/auth/preferences-sheets.tsx"),
+    read("src/features/products/product-details-sheet.tsx"),
+  ]);
+  const source = files.join("\n");
+  for (const phrase of ["Create account", "Sign in", "Enable notifications", "Reminder preferences", "Friends & community", "Set expiry reminder"]) {
+    assert.doesNotMatch(source, new RegExp(phrase, "i"));
+  }
+  assert.match(source, /Browser-only storage/);
+  assert.match(source, /Export my ShelfCare data/);
+});
+
+test("local exports remain namespaced and portable", async () => {
+  const exporter = await read("src/features/auth/export-local-data.ts");
+  assert.match(exporter, /SHELFCARE_STORAGE_PREFIX = "shelflife\."/);
+  assert.match(exporter, /formatVersion: 1/);
+  assert.match(exporter, /application\/json/);
+  assert.match(exporter, /shelfcare-backup-/);
+});

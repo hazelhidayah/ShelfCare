@@ -13,23 +13,21 @@ import { ProductSheet } from "@/src/features/products/product-sheet";
 import { AddProductChoiceSheet } from "@/src/features/products/add-product-choice-sheet";
 import { ScannerSheet } from "@/src/features/barcode/scanner-sheet";
 import { ProductDetailsSheet } from "@/src/features/products/product-details-sheet";
-import { CommunitySheet } from "@/src/features/community/community-sheet";
 import { InsightNotebookSheet } from "@/src/features/insights/insight-notebook-sheet";
 import { useInsights } from "@/src/features/insights/use-insights";
 import { useCalendar } from "@/src/features/calendar/use-calendar";
 import { CheckInSheet } from "@/src/features/calendar/check-in-sheet";
 import { MonthCalendarSheet } from "@/src/features/calendar/month-calendar-sheet";
-import { AccountMode, AuthFlow } from "@/src/features/auth/auth-flow";
 import { AccountSheet } from "@/src/features/auth/account-sheet";
 import { exportShelfCareData } from "@/src/features/auth/export-local-data";
 import { ProfileEditorSheet } from "@/src/features/auth/profile-editor-sheet";
-import { HelpSheet, ReminderPreferencesSheet, SkinProfileSheet } from "@/src/features/auth/preferences-sheets";
-import { ArrowRight, BellRing, BookHeart, CalendarPlus, CircleHelp, Clock3, Copy, Grid2X2, HardDrive, Heart, HeartHandshake, Home, List, Moon, PackagePlus, PencilLine, Plus, ScanBarcode, Search, ShieldCheck, SmilePlus, Sun, UserRound } from "lucide-react";
+import { HelpSheet, SkinProfileSheet } from "@/src/features/auth/preferences-sheets";
+import { ArrowRight, BookHeart, CalendarPlus, CircleHelp, Clock3, Copy, Grid2X2, HardDrive, Heart, Home, List, Moon, PackagePlus, PencilLine, Plus, ScanBarcode, Search, ShieldCheck, SmilePlus, Sun, UserRound } from "lucide-react";
 import { dateFromKey } from "@/src/domain/date";
 import { ShelfIcon } from "@/src/ui/nav-icons";
 
 type Tab = "Today" | "Shelf" | "Routine" | "You";
-type Overlay = "add-choice" | "add" | "scan" | "community" | "notebook" | "checkin" | "calendar" | "account" | "auth" | "routine-editor" | "profile-editor" | "skin-profile" | "reminders" | "help" | null;
+type Overlay = "add-choice" | "add" | "scan" | "notebook" | "checkin" | "calendar" | "account" | "routine-editor" | "profile-editor" | "skin-profile" | "help" | null;
 
 export default function ShelfCareApp() {
   const services = useMemo(() => createServiceContainer(), []);
@@ -47,7 +45,6 @@ export default function ShelfCareApp() {
   const [filter, setFilter] = useState("All");
   const [shelfLayout, setShelfLayout] = useState<"grid" | "list">("grid");
   const [searchQuery, setSearchQuery] = useState("");
-  const [accountMode, setAccountMode] = useState<AccountMode>("local");
   const [routinePeriod, setRoutinePeriod] = useState<RoutinePeriod>("morning");
   const [profileName, setProfileName] = useState("Nessa");
   const [profileImage, setProfileImage] = useState<string | null>(null);
@@ -61,10 +58,6 @@ export default function ShelfCareApp() {
     if (!open && returnFocus.current) { const target = returnFocus.current; returnFocus.current = null; window.requestAnimationFrame(() => target.focus()); }
   }, [overlay, selectedProduct]);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setAccountMode(window.localStorage.getItem("shelflife.account-mode") === "synced" ? "synced" : "local"), 0);
-    return () => window.clearTimeout(timer);
-  }, []);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
@@ -187,7 +180,7 @@ export default function ShelfCareApp() {
 
   const renderProfile = () => <><section className="profile-hero"><div className="profile-header"><div className="profile-avatar">{profileImage ? <Image src={profileImage} alt={`${profileName}'s profile`} width={72} height={72} unoptimized /> : profileName.charAt(0).toUpperCase()}<button className="profile-edit-button" onClick={() => setOverlay("profile-editor")} aria-label="Edit profile name and picture"><PencilLine aria-hidden="true" /></button></div><h1>{profileName}&apos;s skin diary</h1><p>{skinType}{skinGoals.length > 0 ? ` · ${skinGoals.slice(0, 2).join(" · ").toLowerCase()}` : ""}</p></div><section className="profile-stats"><div><strong>{calendarFeature.streak}</strong><span>day streak</span></div><div><strong>{products.length}</strong><span>products</span></div><div><strong>{shelfScore}%</strong><span>shelf health</span></div></section></section>
     <div className="profile-section-label"><span>YOUR NOTEBOOK</span><small>{insightFeature.favourites.length} saved</small></div><button className="notebook-entry" onClick={() => setOverlay("notebook")}><span className="notebook-entry-icon"><BookHeart aria-hidden="true" /></span><span><strong>Saved insights</strong><small>{insightFeature.favourites.length === 0 ? "Keep the care notes you want to revisit" : `${insightFeature.favourites.length} saved ${insightFeature.favourites.length === 1 ? "note" : "notes"}`}</small></span><span>›</span></button>
-    <div className="profile-section-label settings-label"><span>SETTINGS</span></div><section className="menu-list settings-menu"><button onClick={() => setOverlay("account")}><span className="menu-icon"><HardDrive aria-hidden="true" /></span><span className="menu-copy">Account & data <small className="account-mode-label">{accountMode === "local" ? "Local only" : "Synced"}</small></span><span>›</span></button><button onClick={() => setOverlay("skin-profile")}><span className="menu-icon"><ShieldCheck aria-hidden="true" /></span><span className="menu-copy">Skin profile</span><span>›</span></button><button onClick={() => setOverlay("reminders")}><span className="menu-icon"><BellRing aria-hidden="true" /></span><span className="menu-copy">Reminder preferences</span><span>›</span></button><button onClick={() => setOverlay("community")}><span className="menu-icon"><HeartHandshake aria-hidden="true" /></span><span className="menu-copy">Friends & community</span><span>›</span></button><button onClick={() => setOverlay("help")}><span className="menu-icon"><CircleHelp aria-hidden="true" /></span><span className="menu-copy">Help & about</span><span>›</span></button></section>
+    <div className="profile-section-label settings-label"><span>SETTINGS</span></div><section className="menu-list settings-menu"><button onClick={() => setOverlay("account")}><span className="menu-icon"><HardDrive aria-hidden="true" /></span><span className="menu-copy">Data & backup <small className="account-mode-label">Browser only</small></span><span>›</span></button><button onClick={() => setOverlay("skin-profile")}><span className="menu-icon"><ShieldCheck aria-hidden="true" /></span><span className="menu-copy">Skin profile</span><span>›</span></button><button onClick={() => setOverlay("help")}><span className="menu-icon"><CircleHelp aria-hidden="true" /></span><span className="menu-copy">Help & about</span><span>›</span></button></section>
     <div className="care-note"><p><strong>A kinder beauty shelf.</strong><br />ShelfCare helps you use what you own and waste a little less.</p></div></>;
 
   return <main className="app-shell"><div className="brand-rail" aria-hidden="true"><div className="brand-mark"><span className="leaf">◒</span><strong>ShelfCare</strong></div><p>Your makeup and skincare companion.</p><div className="rail-quote">“Know what you own.<br />Use what you love.”</div></div><div className="phone-app"><div className="mobile-content">{activeTab === "Today" && renderToday()}{activeTab === "Shelf" && renderShelf()}{activeTab === "Routine" && renderRoutine()}{activeTab === "You" && renderProfile()}</div>
@@ -196,17 +189,14 @@ export default function ShelfCareApp() {
     {overlay === "add-choice" && <AddProductChoiceSheet onClose={() => setOverlay(null)} onScan={() => setOverlay("scan")} onManual={() => setOverlay("add")} />}
     {overlay === "add" && <ProductSheet prefill={prefill} onClose={() => setOverlay(null)} onAdd={addProduct} onScan={() => setOverlay("scan")} />}
     {overlay === "scan" && <ScannerSheet scanning={barcodeFeature.scanning} message={barcodeFeature.message} onClose={() => setOverlay(null)} onLookup={lookupBarcode} />}
-    {overlay === "community" && <CommunitySheet service={services.community} onClose={() => setOverlay(null)} />}
     {overlay === "notebook" && <InsightNotebookSheet insights={insightFeature.favourites} onClose={() => setOverlay(null)} onRemove={(id) => void insightFeature.removeFavourite(id)} />}
     {overlay === "checkin" && selectedDiaryDay && <CheckInSheet day={selectedDiaryDay} products={products} routineCompleted={morningRoutine.doneCount} routineTotal={morningRoutine.steps.length || 1} onClose={() => setOverlay(null)} onSave={saveCheckIn} />}
     {overlay === "calendar" && <MonthCalendarSheet selectedDate={calendarFeature.selectedDate} loggedDates={calendarFeature.loggedDates} onClose={() => setOverlay(null)} onSelect={(date) => { calendarFeature.selectDate(date); setOverlay(null); }} />}
     {overlay === "routine-editor" && <RoutineEditorSheet period={routinePeriod} steps={steps} onClose={() => setOverlay(null)} onSave={saveRoutine} />}
     {overlay === "profile-editor" && <ProfileEditorSheet name={profileName} imageUrl={profileImage} onClose={() => setOverlay(null)} onSave={saveProfile} />}
     {overlay === "skin-profile" && <SkinProfileSheet initialSkin={skinType} initialGoals={skinGoals} onClose={() => setOverlay(null)} onSave={saveSkinProfile} />}
-    {overlay === "reminders" && <ReminderPreferencesSheet onClose={() => setOverlay(null)} onSaved={() => { setOverlay(null); flash("Reminder preferences saved"); }} />}
     {overlay === "help" && <HelpSheet onClose={() => setOverlay(null)} />}
-    {overlay === "account" && <AccountSheet mode={accountMode} onClose={() => setOverlay(null)} onOpenAuth={() => setOverlay("auth")} onExport={() => { const count = exportShelfCareData(); flash(`Backup downloaded with ${count} saved ${count === 1 ? "section" : "sections"}`); }} />}
-    {overlay === "auth" && <AuthFlow initialStep={3} onClose={() => setOverlay("account")} onComplete={(name, mode) => { setAccountMode(mode); setProfileName(name); setOverlay(null); flash(mode === "local" ? "ShelfCare is ready in local mode" : `Welcome to ShelfCare, ${name} — sync is on`); }} />}
-    {selectedProduct && <ProductDetailsSheet product={selectedProduct} ingredients={services.ingredients} reminders={services.reminders} onClose={() => setSelectedProduct(null)} onNotice={flash} />}
+    {overlay === "account" && <AccountSheet onClose={() => setOverlay(null)} onExport={() => { const count = exportShelfCareData(); flash(`Backup downloaded with ${count} saved ${count === 1 ? "section" : "sections"}`); }} />}
+    {selectedProduct && <ProductDetailsSheet product={selectedProduct} ingredients={services.ingredients} onClose={() => setSelectedProduct(null)} onNotice={flash} />}
   </div></main>;
 }

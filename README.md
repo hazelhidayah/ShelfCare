@@ -28,7 +28,7 @@ The app brings product tracking, expiry awareness, daily skin notes, and routine
 |---|---|---|
 | 📦 | **Beauty shelf** | Organises skincare, makeup, haircare, and bodycare in cards or a compact list. |
 | ▥ | **Barcode lookup** | Prefills product details from a scanned barcode, with manual entry as a fallback. |
-| ◷ | **Expiry awareness** | Surfaces products that need attention and supports reminder preferences. |
+| ◷ | **Expiry awareness** | Surfaces products that need attention before they expire. |
 | ✦ | **Daily check-ins** | Records skin condition, mood, products used, routine progress, and notes. |
 | ✓ | **Routine builder** | Keeps separate morning and night routines with up to 15 editable steps each. |
 | ♡ | **Insight notebook** | Saves useful daily insights for later reference. |
@@ -37,14 +37,14 @@ The app brings product tracking, expiry awareness, daily skin notes, and routine
 
 ## Product principles
 
-- **Local-first:** every core feature works without creating an account.
-- **Clear consent:** account creation is presented as an optional path to future cross-device sync.
+- **Local-first:** every feature works without creating an account.
+- **Truthful storage:** the interface clearly explains that data stays in the current browser and can be exported.
 - **Low-friction:** quick actions keep scanning, adding products, and daily logging close at hand.
 - **Accessible:** visible focus states, readable contrast, labelled controls, and keyboard alternatives accompany touch gestures.
 - **Resilient:** storage is versioned, service operations return typed results, and limits are enforced in both the interface and service layer.
 
 > [!NOTE]
-> The current build stores data in the browser. Account and sync screens establish the intended experience, but a production authentication and cloud database provider still needs to be connected for real cross-device sync.
+> The current build stores data only in the browser. Use Data & backup to download a portable copy before clearing browser storage or changing devices.
 
 ## Design language
 
@@ -72,12 +72,11 @@ flowchart LR
   C --> R[Routine service]
   C --> I[Insight service]
   C --> D[Calendar service]
-  C --> N[Reminder service]
   P & R & I & D --> S[Versioned local storage]
-  B & N --> A[Replaceable adapters]
+  B --> A[Replaceable adapter]
 ```
 
-This keeps product tracking, scanning, routines, reminders, insights, calendar history, ingredients, and community concerns independently replaceable. The current adapters are local implementations; remote services can be introduced behind the same contracts.
+This keeps product tracking, scanning, routines, insights, calendar history, and ingredient analysis independently replaceable. The current adapters are local implementations; remote integrations can be introduced behind the same contracts.
 
 ### Project map
 
@@ -140,7 +139,7 @@ The export includes:
 - routine steps and completion state;
 - calendar check-ins;
 - saved insights;
-- profile and account-mode preferences.
+- profile and skin preferences.
 
 Removing browser storage removes local-only ShelfCare data, so local users should export a backup before clearing their browser or changing devices.
 
