@@ -19,6 +19,8 @@ test("primary navigation and toggle controls expose their state", async () => {
   assert.match(page, /aria-pressed=\{filter === item\}/);
   assert.match(page, /aria-pressed=\{shelfLayout === "grid"\}/);
   assert.match(page, /aria-pressed=\{shelfLayout === "list"\}/);
+  assert.match(page, /aria-label=\{tab\.name === "Add" \? "Add product"/);
+  assert.match(page, /tab\.name !== "Add" && <small>/);
 });
 
 test("sheets trap focus, support Escape and confirm dirty dismissal", async () => {

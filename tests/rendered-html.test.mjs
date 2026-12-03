@@ -15,6 +15,8 @@ test("server-renders the ShelfCare mobile shell", async () => {
   const html = await response.text();
   assert.match(html, /ShelfCare/);
   assert.match(html, /Your beauty shelf, cared for/);
+  assert.match(html, /Opening your shelf…/);
+  assert.doesNotMatch(html, /WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY|MONDAY|TUESDAY/);
   assert.match(html, /manifest\.webmanifest/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape/);
 });
