@@ -29,6 +29,25 @@ test("sheets trap focus, support Escape and confirm dirty dismissal", async () =
   assert.match(controls, /sheet-close-button/);
 });
 
+test("sheets lock and restore background scrolling", async () => {
+  const page = await read("app/page.tsx");
+  const controls = await read("src/ui/sheet-controls.tsx");
+  const css = await read("app/globals.css");
+  assert.match(page, /className=\{`mobile-content\$\{sheetOpen \? " sheet-open"/);
+  assert.match(page, /inert=\{sheetOpen\}/);
+  assert.match(controls, /focus\(\{ preventScroll: true \}\)/);
+  assert.match(css, /\.mobile-content\.sheet-open[^}]*overflow-y:hidden/);
+  assert.match(css, /\.mobile-content\.sheet-open[^}]*touch-action:none/);
+  assert.match(css, /\.modal-backdrop[^}]*touch-action:none/);
+  assert.match(css, /\.bottom-sheet[^}]*overscroll-behavior:contain/);
+});
+
+test("barcode lookup does not summon the mobile keyboard during its entrance", async () => {
+  const scanner = await read("src/features/barcode/scanner-sheet.tsx");
+  assert.doesNotMatch(scanner, /autoFocus/);
+  assert.match(scanner, /inputMode="numeric"/);
+});
+
 test("reachable UI does not advertise unsupported online or notification features", async () => {
   const files = await Promise.all([
     read("app/page.tsx"),

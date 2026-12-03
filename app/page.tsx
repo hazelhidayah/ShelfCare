@@ -51,12 +51,12 @@ export default function ShelfCareApp() {
   const [skinType, setSkinType] = useState("Combination");
   const [skinGoals, setSkinGoals] = useState<string[]>(["Improve hydration", "Brighten complexion"]);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const sheetOpen = Boolean(overlay || selectedProduct);
 
   useEffect(() => {
-    const open = Boolean(overlay || selectedProduct);
-    if (open && !returnFocus.current) returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (!open && returnFocus.current) { const target = returnFocus.current; returnFocus.current = null; window.requestAnimationFrame(() => target.focus()); }
-  }, [overlay, selectedProduct]);
+    if (sheetOpen && !returnFocus.current) returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!sheetOpen && returnFocus.current) { const target = returnFocus.current; returnFocus.current = null; window.requestAnimationFrame(() => target.focus({ preventScroll: true })); }
+  }, [sheetOpen]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -183,8 +183,8 @@ export default function ShelfCareApp() {
     <div className="profile-section-label settings-label"><span>SETTINGS</span></div><section className="menu-list settings-menu"><button onClick={() => setOverlay("account")}><span className="menu-icon"><HardDrive aria-hidden="true" /></span><span className="menu-copy">Data & backup <small className="account-mode-label">Browser only</small></span><span>›</span></button><button onClick={() => setOverlay("skin-profile")}><span className="menu-icon"><ShieldCheck aria-hidden="true" /></span><span className="menu-copy">Skin profile</span><span>›</span></button><button onClick={() => setOverlay("help")}><span className="menu-icon"><CircleHelp aria-hidden="true" /></span><span className="menu-copy">Help & about</span><span>›</span></button></section>
     <div className="care-note"><p><strong>A kinder beauty shelf.</strong><br />ShelfCare helps you use what you own and waste a little less.</p></div></>;
 
-  return <main className="app-shell"><div className="brand-rail" aria-hidden="true"><div className="brand-mark"><span className="leaf">◒</span><strong>ShelfCare</strong></div><p>Your makeup and skincare companion.</p><div className="rail-quote">“Know what you own.<br />Use what you love.”</div></div><div className="phone-app"><div className="mobile-content">{activeTab === "Today" && renderToday()}{activeTab === "Shelf" && renderShelf()}{activeTab === "Routine" && renderRoutine()}{activeTab === "You" && renderProfile()}</div>
-    <nav className="bottom-nav" aria-label="Primary navigation">{tabs.map((tab) => <button key={tab.name} className={`${activeTab === tab.name ? "active" : ""} ${tab.name === "Add" ? "add-nav" : ""}`} aria-current={activeTab === tab.name ? "page" : undefined} onClick={() => tab.name === "Add" ? openAdd() : setActiveTab(tab.name)}><span aria-hidden="true">{tab.icon}</span><small>{tab.name}</small></button>)}</nav>
+  return <main className="app-shell"><div className="brand-rail" aria-hidden="true"><div className="brand-mark"><span className="leaf">◒</span><strong>ShelfCare</strong></div><p>Your makeup and skincare companion.</p><div className="rail-quote">“Know what you own.<br />Use what you love.”</div></div><div className="phone-app"><div className={`mobile-content${sheetOpen ? " sheet-open" : ""}`} inert={sheetOpen} aria-hidden={sheetOpen || undefined}>{activeTab === "Today" && renderToday()}{activeTab === "Shelf" && renderShelf()}{activeTab === "Routine" && renderRoutine()}{activeTab === "You" && renderProfile()}</div>
+    <nav className="bottom-nav" aria-label="Primary navigation" inert={sheetOpen} aria-hidden={sheetOpen || undefined}>{tabs.map((tab) => <button key={tab.name} className={`${activeTab === tab.name ? "active" : ""} ${tab.name === "Add" ? "add-nav" : ""}`} aria-current={activeTab === tab.name ? "page" : undefined} onClick={() => tab.name === "Add" ? openAdd() : setActiveTab(tab.name)}><span aria-hidden="true">{tab.icon}</span><small>{tab.name}</small></button>)}</nav>
     {notice && <div className="toast" role="status">✓ {notice}</div>}
     {overlay === "add-choice" && <AddProductChoiceSheet onClose={() => setOverlay(null)} onScan={() => setOverlay("scan")} onManual={() => setOverlay("add")} />}
     {overlay === "add" && <ProductSheet prefill={prefill} onClose={() => setOverlay(null)} onAdd={addProduct} onScan={() => setOverlay("scan")} />}

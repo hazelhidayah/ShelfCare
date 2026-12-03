@@ -28,7 +28,7 @@ export function useSheetClose(onClose: () => void, dirty = false) {
     window.addEventListener("keydown", handleKey);
     const frame = window.requestAnimationFrame(() => {
       const dialogs = document.querySelectorAll<HTMLElement>('.modal-layer[role="dialog"]');
-      dialogs.item(dialogs.length - 1)?.querySelector<HTMLElement>(".sheet-close-button")?.focus();
+      dialogs.item(dialogs.length - 1)?.querySelector<HTMLElement>(".sheet-close-button")?.focus({ preventScroll: true });
     });
     return () => { window.cancelAnimationFrame(frame); window.removeEventListener("keydown", handleKey); };
   }, [requestClose]);

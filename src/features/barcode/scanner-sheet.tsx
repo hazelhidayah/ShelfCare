@@ -13,7 +13,7 @@ export function ScannerSheet({ scanning, message, onClose, onLookup }: { scannin
     <section className="bottom-sheet"><div className="sheet-handle" /><SheetCloseButton onClose={requestClose} label="Close barcode lookup" /><form className="scan-content" onSubmit={submit}>
       <div className="scanner honest-scanner"><ScanBarcode aria-hidden="true" /></div>
       <h2>Find a product by barcode</h2><p>Enter the 8–14 digit number printed below the barcode. ShelfCare will look for a matching product.</p>
-      <label className="barcode-input">Barcode number<input required autoFocus inputMode="numeric" minLength={8} maxLength={14} placeholder="e.g. 8809572890474" value={barcode} onChange={(event) => setBarcode(event.target.value.replace(/\D/g, ""))} /></label>
+      <label className="barcode-input">Barcode number<input required inputMode="numeric" minLength={8} maxLength={14} placeholder="e.g. 8809572890474" value={barcode} onChange={(event) => setBarcode(event.target.value.replace(/\D/g, ""))} /></label>
       {message && <p className="inline-error" role="alert">{message}</p>}
       <button className="primary-button" disabled={scanning || barcode.length < 8}>{scanning ? "Looking up…" : "Find product"}</button>
     </form></section>
