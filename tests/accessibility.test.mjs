@@ -23,6 +23,29 @@ test("primary navigation and toggle controls expose their state", async () => {
   assert.match(page, /tab\.name !== "Add" && <small>/);
 });
 
+test("routine completion controls describe their actual action", async () => {
+  const page = await read("app/page.tsx");
+  assert.match(page, /step\.complete \? "Mark incomplete" : "Mark done"/);
+  assert.match(page, /step\.complete \? "Done" : "Mark done"/);
+  assert.doesNotMatch(page, /step\.complete \? "Done" : "Start"/);
+});
+
+test("mobile forms and shelf controls meet interaction floors", async () => {
+  const css = await read("app/globals.css");
+  assert.match(css, /\.bottom-sheet input,\.bottom-sheet select,\.bottom-sheet textarea,\.checkin-sheet textarea \{ font-size:16px; \}/);
+  assert.match(css, /\.summary-expiry-button \{ min-height:44px; \}/);
+  assert.match(css, /\.shelf-tools \.filters::-webkit-scrollbar \{ display:none; \}/);
+});
+
+test("today replaces its weekday letter with one marker", async () => {
+  const page = await read("app/page.tsx");
+  const css = await read("app/globals.css");
+  assert.match(page, /isToday \? <i className="today-marker"/);
+  assert.doesNotMatch(page, /calendarFeature\.today && <i/);
+  assert.match(css, /\.week-strip \.today-marker/);
+  assert.doesNotMatch(css, /\.week-strip button i/);
+});
+
 test("sheets trap focus, support Escape and confirm dirty dismissal", async () => {
   const controls = await read("src/ui/sheet-controls.tsx");
   assert.match(controls, /event\.key === "Escape"/);

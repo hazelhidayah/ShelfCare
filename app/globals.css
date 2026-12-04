@@ -33,7 +33,7 @@ h1 { font-family:var(--font-display);font-size:30px;font-weight:700;letter-spaci
 .week-strip button span { font-size:12px;font-weight:700; }
 .week-strip button strong { font-size:13px; }
 .week-strip button.selected { background:var(--olive);color:white;box-shadow:0 7px 18px rgba(80,87,61,.24); }
-.week-strip button i { position:absolute;bottom:4px;width:3px;height:3px;border-radius:50%;background:var(--peach-soft); }
+.week-strip .today-marker { display:block;width:8px;height:8px;border-radius:50%;background:var(--coral); }
 .health-card { min-height:220px;background:var(--paper);border-radius:28px;padding:24px 20px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 32px rgba(68,52,43,.07);border:1px solid rgba(255,255,255,.9); }
 .health-copy { flex:1; }
 .health-copy h2 { font-family:var(--font-display);font-size:25px;line-height:1.05;margin:8px 0 10px;letter-spacing:-.2px; }
@@ -108,7 +108,7 @@ h1 { font-family:var(--font-display);font-size:30px;font-weight:700;letter-spaci
 /* Readability and restrained depth */
 body { font-size:15px;line-height:1.35; }
 .brand-rail>p { line-height:1.4; }
-.week-strip button span { font-family:var(--font-display);font-size:12px;font-weight:600; }.week-strip button strong { font-size:14px; }.week-strip button.selected { box-shadow:0 2px 5px rgba(80,87,61,.1); }
+.week-strip button span { font-family:var(--font-display);font-size:12px;font-weight:600; }.week-strip button strong { margin-top:3px;font-size:14px; }.week-strip button.selected { box-shadow:0 2px 5px rgba(80,87,61,.1); }
 .health-card { box-shadow:0 3px 11px rgba(68,52,43,.045); }.health-copy p { font-size:13px;line-height:1.35; }.text-button,.section-heading button { font-family:var(--font-display);font-size:12px;font-weight:600; }
 .insight-card p { font-size:13px;line-height:1.32;font-weight:500; }.insight-card .favourite { border:0;background:rgba(255,255,255,.48);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#7f776f;cursor:pointer;transition:color .18s ease,background .18s ease,transform .18s ease; }.insight-card .favourite svg { width:21px;height:21px;stroke-width:1.8; }.insight-card .favourite:hover { transform:scale(1.05); }.insight-card .favourite.active { color:#b55257;background:#fff7f5; }.insight-card .favourite:disabled { opacity:.45;cursor:wait; }
 .routine-summary { box-shadow:0 3px 8px rgba(80,87,61,.09); }.routine-summary strong { font-family:var(--font-display);font-size:14px; }.routine-summary small { color:#e5e7df;font-size:12px; }.product-card:hover { transform:translateY(-1px);box-shadow:0 2px 7px rgba(72,55,47,.05); }
@@ -160,7 +160,7 @@ body { font-size:15px;line-height:1.35; }
 
 /* Stronger current-day marker */
 .bottom-nav button.active:not(.add-nav)>span:first-child { background:transparent;box-shadow:none; }
-.week-strip button.is-today:not(.selected) { box-shadow:inset 0 0 0 2px var(--coral);color:var(--ink); }.week-strip button i { width:7px;height:7px;bottom:2px;background:var(--coral);box-shadow:0 0 0 2px var(--cream); }.week-strip button.selected i { background:var(--paper);box-shadow:0 0 0 2px var(--coral); }
+.week-strip button.is-today:not(.selected) { box-shadow:inset 0 0 0 2px var(--coral);color:var(--ink); }.week-strip button.selected .today-marker { background:var(--paper); }
 
 /* Full month calendar */
 .month-calendar { padding-bottom:24px; }.month-heading { display:grid;grid-template-columns:42px 1fr 42px;align-items:center;text-align:center;margin-bottom:22px; }.month-heading h2 { margin:0;font-size:22px; }.month-heading button { width:38px;height:38px;border:1px solid var(--line);background:var(--paper);border-radius:12px;display:grid;place-items:center;cursor:pointer; }.month-heading svg { width:19px;height:19px;stroke-width:1.8; }.month-weekdays,.month-grid { display:grid;grid-template-columns:repeat(7,1fr); }.month-weekdays span { text-align:center;font-family:var(--font-display);font-size:12px;color:var(--muted);padding-bottom:10px; }.month-grid button { position:relative;border:0;background:transparent;min-height:43px;display:grid;place-items:center;color:var(--ink);cursor:pointer;border-radius:50%; }.month-grid button span { width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px; }.month-grid button.outside { color:#aaa5a2; }.month-grid button.selected span { background:var(--peach-soft);font-family:var(--font-display); }.month-grid button.today span { box-shadow:inset 0 0 0 2px var(--coral);font-family:var(--font-display); }.month-grid button.today.selected span { background:var(--coral);color:white; }.month-grid button>i { position:absolute;bottom:2px;width:5px;height:5px;border-radius:50%;background:var(--ink); }.month-legend { border-top:1px solid var(--line);margin-top:15px;padding-top:13px;display:flex;justify-content:center;gap:20px;color:var(--muted);font-size:12px; }.month-legend span { display:flex;align-items:center;gap:6px; }.month-legend i { width:7px;height:7px;border-radius:50%; }.today-dot { background:var(--coral); }.logged-dot { background:var(--ink); }
@@ -243,7 +243,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .month-grid button:disabled { color:#b7b2ae;cursor:not-allowed; }
 
 /* Today page interaction polish */
-.week-strip button i { width:6px;height:6px;bottom:7px; }
+.insight-card { grid-template-columns:auto minmax(0,1fr) auto;background:transparent;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:16px 2px;margin:10px 0 20px;box-shadow:none; }
 .health-copy .text-button { display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid #cfcac5;background:var(--paper);color:#6f3936;border-radius:12px;box-shadow:0 2px 4px rgba(56,56,56,.07);white-space:nowrap; }
 .health-copy .text-button span { margin:0;transition:transform .15s ease; }
 .health-copy .text-button:hover { background:#f6edeb;border-color:#c9aaa6; }
@@ -252,6 +252,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* Readable control copy across compact sheets and status surfaces */
 button,input,select,textarea,label,legend,small { font-size:max(12px,1em); }
+.bottom-sheet input,.bottom-sheet select,.bottom-sheet textarea,.checkin-sheet textarea { font-size:16px; }
+.summary-expiry-button { min-height:44px; }
+.shelf-tools { display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:stretch;margin:8px 0 13px; }
+.shelf-results-bar { display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px; }
+.shelf-results-bar>span { color:var(--muted);font-size:13px;font-weight:700; }
+.filter-rail { position:relative;min-width:0; }
+.filter-rail:after { content:"";position:absolute;top:0;right:0;width:22px;height:100%;pointer-events:none;background:linear-gradient(90deg,rgba(252,251,250,0),var(--cream)); }
+.shelf-tools .filters { width:100%;margin:0;padding-right:20px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none; }
+.shelf-tools .filters::-webkit-scrollbar { display:none; }
 .score small,.mini-score span,.routine-progress b,.routine-summary small,.round-arrow,.routine-hero>button,.check,.copy-routine-button,.profile-kicker,.profile-section-label small,.care-note p,.routine-limit-row small,.routine-delete-underlay,.month-weekdays span,.month-legend,.account-mode-label,.export-data-button small,.export-note,.profile-editor-note { font-size:12px; }
 
 /* Give routine fields and completion actions room on every phone width */
