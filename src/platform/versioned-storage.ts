@@ -1,4 +1,5 @@
 import { err, ok, Result } from "@/src/core/result";
+import { readDatabaseRecord, writeDatabaseRecord } from "@/src/platform/shelfcare-database";
 
 type Envelope<T> = { version: number; data: T };
 
@@ -10,10 +11,14 @@ export class VersionedStorage<T> {
     private readonly validate: (value: unknown) => value is T,
   ) {}
 
-  read(): Result<T> {
+  async exists(): Promise<boolean> {
+    return (await readDatabaseRecord(this.key)) !== null;
+  }
+
+  async read(): Promise<Result<T>> {
     if (typeof window === "undefined") return ok(this.fallback);
     try {
-      const raw = window.localStorage.getItem(this.key);
+      const raw = await readDatabaseRecord(this.key);
       if (!raw) return ok(this.fallback);
       const parsed: unknown = JSON.parse(raw);
       if (!this.isEnvelope(parsed) || parsed.version !== this.version || !this.validate(parsed.data)) {
@@ -25,11 +30,11 @@ export class VersionedStorage<T> {
     }
   }
 
-  write(data: T): Result<T> {
+  async write(data: T): Promise<Result<T>> {
     if (typeof window === "undefined") return ok(data);
     try {
       const envelope: Envelope<T> = { version: this.version, data };
-      window.localStorage.setItem(this.key, JSON.stringify(envelope));
+      await writeDatabaseRecord(this.key, JSON.stringify(envelope));
       return ok(data);
     } catch (cause) {
       return err("storage", "Your change could not be saved on this device.", true, cause);

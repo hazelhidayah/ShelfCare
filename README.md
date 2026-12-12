@@ -1,6 +1,6 @@
 <div align="center">
 
-# ◒ ShelfCare
+# ShelfCare
 
 ### Know what you own. Use what you love.
 
@@ -26,14 +26,14 @@ The app brings product tracking, expiry awareness, daily skin notes, and routine
 
 | | Feature | What it does |
 |---|---|---|
-| 📦 | **Beauty shelf** | Organises skincare, makeup, haircare, and bodycare in cards or a compact list. |
-| ▥ | **Barcode lookup** | Prefills product details from a scanned barcode, with manual entry as a fallback. |
-| ◷ | **Expiry awareness** | Surfaces products that need attention before they expire. |
-| ✦ | **Daily check-ins** | Records skin condition, mood, products used, routine progress, and notes. |
-| ✓ | **Routine builder** | Keeps separate morning and night routines with up to 15 editable steps each. |
-| ♡ | **Insight notebook** | Saves useful daily insights for later reference. |
-| ◫ | **Calendar history** | Makes day-to-day changes visible through seeded diary history. |
-| ⇩ | **Local data export** | Downloads a portable JSON backup containing only ShelfCare data. |
+| **Beauty shelf** | Organises skincare, makeup, haircare, and bodycare in cards or a compact list. |
+| **Barcode lookup** | Looks up product details from a barcode, with manual entry as a fallback. |
+| **Expiry awareness** | Surfaces products that need attention before they expire. |
+| **Daily check-ins** | Records skin condition, mood, products used, routine progress, and notes. |
+| **Routine builder** | Keeps separate morning and night routines with up to 15 editable steps each. |
+| **Insight notebook** | Saves useful daily insights for later reference. |
+| **Calendar history** | Shows saved diary check-ins over time. |
+| **Local data export** | Downloads a portable JSON backup containing only ShelfCare data. |
 
 ## Product principles
 
@@ -117,6 +117,19 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+### Deploy to Cloudflare Pages
+
+Connect this repository to Cloudflare Pages and use these build settings:
+
+```text
+Production branch: main
+Build command: npm run build:cloudflare
+Build output directory: dist/client
+Root directory: leave blank
+```
+
+No application secrets or runtime database bindings are required. Cloudflare supplies `CF_PAGES_URL` during the build, so generated social metadata uses the correct production or preview address. ShelfCare data remains local to each browser origin; export existing data before moving between deployment hostnames.
 
 ### Quality checks
 

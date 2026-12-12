@@ -24,13 +24,13 @@ export class LocalInsightService implements InsightService {
     const start = Date.UTC(date.getUTCFullYear(), 0, 0);
     const day = Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - start) / 86_400_000);
     const seed = library[Math.abs(day) % library.length];
-    const saved = this.favourites.read();
+    const saved = await this.favourites.read();
     if (!saved.ok) return saved;
     return ok({ ...seed, favourite: saved.value.includes(seed.id) });
   }
 
   async listFavourites(): Promise<Result<readonly Insight[]>> {
-    const saved = this.favourites.read();
+    const saved = await this.favourites.read();
     if (!saved.ok) return saved;
     return ok(library.filter((item) => saved.value.includes(item.id)).map((item) => ({ ...item, favourite: true })));
   }
@@ -38,10 +38,10 @@ export class LocalInsightService implements InsightService {
   async setFavourite(insightId: string, favourite: boolean): Promise<Result<Insight>> {
     const seed = library.find((item) => item.id === insightId);
     if (!seed) return err("not_found", "That insight is no longer available.");
-    const saved = this.favourites.read();
+    const saved = await this.favourites.read();
     if (!saved.ok) return saved;
     const next = favourite ? [...new Set([...saved.value, insightId])] : saved.value.filter((id) => id !== insightId);
-    const written = this.favourites.write(next);
+    const written = await this.favourites.write(next);
     return written.ok ? ok({ ...seed, favourite }) : written;
   }
 }

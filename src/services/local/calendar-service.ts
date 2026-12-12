@@ -2,6 +2,7 @@ import { err, ok, Result } from "@/src/core/result";
 import { addDays, toDateKey } from "@/src/domain/date";
 import { CalendarCheckIn, CalendarDay, CalendarProductRef } from "@/src/domain/models";
 import { VersionedStorage } from "@/src/platform/versioned-storage";
+import { readDatabaseRecord } from "@/src/platform/shelfcare-database";
 import { CalendarService } from "@/src/services/contracts";
 
 const product = (id: string, name: string): CalendarProductRef => ({ id, name });
@@ -36,10 +37,10 @@ const isCalendarDays = (value: unknown): value is CalendarDay[] => Array.isArray
 export class LocalCalendarService implements CalendarService {
   private readonly storage = new VersionedStorage<CalendarDay[]>("shelflife.calendar.v2", 2, seedDiary(), isCalendarDays);
 
-  private migrateLegacy() {
-    if (typeof window === "undefined" || window.localStorage.getItem("shelflife.calendar.v2")) return;
+  private async migrateLegacy() {
+    if (typeof window === "undefined" || await this.storage.exists()) return;
     try {
-      const parsed = JSON.parse(window.localStorage.getItem("shelflife.calendar") ?? "null") as { data?: unknown } | null;
+      const parsed = JSON.parse(await readDatabaseRecord("shelflife.calendar") ?? "null") as { data?: unknown } | null;
       if (!parsed || !Array.isArray(parsed.data)) return;
       const knownIds: Record<string, string> = { "Snail 96 Essence": "cosrx-snail", "Soft Pinch Blush": "rare-blush", "Daily UV Defense": "innisfree-uv", "Barrier Cream": "krave-barrier", "Fine Hair Mask": "ouai-mask", "The Body Lotion": "necessaire-lotion" };
       const legacy: unknown[] = parsed.data.flatMap((value) => {
@@ -50,15 +51,15 @@ export class LocalCalendarService implements CalendarService {
       });
       const legacyDates = new Set(legacy.map((day) => typeof day === "object" && day !== null && "date" in day ? String(day.date) : ""));
       const merged: unknown[] = [...legacy, ...seedDiary().filter((seed) => !legacyDates.has(seed.date))];
-      if (isCalendarDays(merged)) this.storage.write(merged);
+      if (isCalendarDays(merged)) await this.storage.write(merged);
     } catch { /* Keep the current-date seed diary when legacy data is malformed. */ }
   }
 
-  async getWeek(): Promise<Result<readonly CalendarDay[]>> { this.migrateLegacy(); return this.storage.read(); }
+  async getWeek(): Promise<Result<readonly CalendarDay[]>> { await this.migrateLegacy(); return this.storage.read(); }
 
   async getDay(date: string): Promise<Result<CalendarDay>> {
-    this.migrateLegacy();
-    const saved = this.storage.read();
+    await this.migrateLegacy();
+    const saved = await this.storage.read();
     if (!saved.ok) return saved;
     const day = saved.value.find((item) => item.date === date);
     if (day) return ok({ ...day, isFuture: date > toDateKey() });
@@ -66,15 +67,15 @@ export class LocalCalendarService implements CalendarService {
   }
 
   async saveCheckIn(input: CalendarCheckIn): Promise<Result<CalendarDay>> {
-    this.migrateLegacy();
+    await this.migrateLegacy();
     if (input.date > toDateKey()) return err("validation", "Check-ins can only be saved for today or an earlier date.");
     if (!input.mood.trim() || input.routineTotal < 1 || input.routineCompleted < 0 || input.routineCompleted > input.routineTotal) return err("validation", "Check the mood and routine progress before saving.");
-    const saved = this.storage.read();
+    const saved = await this.storage.read();
     if (!saved.ok) return saved;
     const uniqueProducts = [...new Map(input.productsUsed.map((item) => [item.id, { id: item.id.trim(), name: item.name.trim() }])).values()].filter((item) => item.id && item.name);
     const entry: CalendarDay = { ...input, mood: input.mood.trim(), productsUsed: uniqueProducts, note: input.note?.trim() || null, isFuture: false };
     const next = saved.value.some((day) => day.date === input.date) ? saved.value.map((day) => day.date === input.date ? entry : day) : [...saved.value, entry].sort((a, b) => a.date.localeCompare(b.date));
-    const written = this.storage.write(next);
+    const written = await this.storage.write(next);
     return written.ok ? ok(entry) : written;
   }
 }

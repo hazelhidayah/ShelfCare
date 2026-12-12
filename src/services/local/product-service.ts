@@ -1,6 +1,7 @@
 import { err, ok, Result } from "@/src/core/result";
 import { NewProduct, Product, PRODUCT_CATEGORIES } from "@/src/domain/models";
 import { VersionedStorage } from "@/src/platform/versioned-storage";
+import { readDatabaseImage, readDatabaseRecord, writeDatabaseImage } from "@/src/platform/shelfcare-database";
 import { ProductTrackingService } from "@/src/services/contracts";
 import { isProductList } from "./guards";
 
@@ -17,46 +18,94 @@ const seedProducts: Product[] = [
 ];
 
 export class LocalProductTrackingService implements ProductTrackingService {
-  private readonly storage = new VersionedStorage("shelflife.products.v3", 3, seedProducts, isProductList);
+  private readonly storage = new VersionedStorage("shelflife.products.v4", 4, seedProducts, isProductList);
+  private readonly imageUrls = new Map<string, string>();
 
-  private migrateLegacy() {
-    if (typeof window === "undefined" || window.localStorage.getItem("shelflife.products.v3")) return;
+  private async migrateImages(products: readonly Product[]): Promise<Product[]> {
+    const migrated: Product[] = [];
+    for (const product of products) {
+      if (!product.imageUrl?.startsWith("data:image/")) { migrated.push(product); continue; }
+      try {
+        const imageId = `product-image-${product.id}`;
+        const blob = await (await fetch(product.imageUrl)).blob();
+        await writeDatabaseImage(imageId, blob);
+        migrated.push({ ...product, imageId, imageUrl: null });
+      } catch {
+        migrated.push(product);
+      }
+    }
+    return migrated;
+  }
+
+  private async hydrateImages(products: readonly Product[]): Promise<Product[]> {
+    return Promise.all(products.map(async (product) => {
+      if (!product.imageId || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") return product;
+      let imageUrl = this.imageUrls.get(product.imageId);
+      if (!imageUrl) {
+        const blob = await readDatabaseImage(product.imageId);
+        if (!blob) return { ...product, imageUrl: null };
+        imageUrl = URL.createObjectURL(blob);
+        this.imageUrls.set(product.imageId, imageUrl);
+      }
+      return { ...product, imageUrl };
+    }));
+  }
+
+  private async migrateLegacy() {
+    if (typeof window === "undefined" || await this.storage.exists()) return;
     try {
-      const parsed = JSON.parse(window.localStorage.getItem("shelflife.products") ?? "null") as { data?: unknown } | null;
+      const versionThree = JSON.parse(await readDatabaseRecord("shelflife.products.v3") ?? "null") as { data?: unknown } | null;
+      if (versionThree && isProductList(versionThree.data)) {
+        await this.storage.write(await this.migrateImages(versionThree.data));
+        return;
+      }
+      const parsed = JSON.parse(await readDatabaseRecord("shelflife.products") ?? "null") as { data?: unknown } | null;
       if (!parsed || !Array.isArray(parsed.data)) return;
       const migrated = parsed.data.filter((item): item is Omit<Product, "ingredients"> => typeof item === "object" && item !== null && "id" in item && "name" in item).map((item) => ({ ...item, ingredients: [] }));
-      if (isProductList(migrated)) this.storage.write(migrated);
+      if (isProductList(migrated)) await this.storage.write(await this.migrateImages(migrated));
     } catch { /* Keep the safe seed shelf when legacy data is malformed. */ }
   }
 
   async list(): Promise<Result<readonly Product[]>> {
-    this.migrateLegacy();
-    const products = this.storage.read();
+    await this.migrateLegacy();
+    const products = await this.storage.read();
     if (!products.ok) return products;
-    if (!products.value.some((product) => product.imageUrl === legacyBarrierImage)) return products;
-    return this.storage.write(products.value.map((product) => product.imageUrl === legacyBarrierImage ? { ...product, imageUrl: barrierImage } : product));
+    let storedProducts = products.value;
+    if (storedProducts.some((product) => product.imageUrl === legacyBarrierImage)) {
+      const updated = await this.storage.write(storedProducts.map((product) => product.imageUrl === legacyBarrierImage ? { ...product, imageUrl: barrierImage } : product));
+      if (!updated.ok) return updated;
+      storedProducts = updated.value;
+    }
+    return ok(await this.hydrateImages(storedProducts));
   }
 
   async add(input: NewProduct): Promise<Result<Product>> {
-    this.migrateLegacy();
+    await this.migrateLegacy();
     const name = input.name.trim();
     const brand = input.brand.trim();
     if (!name || !brand || !PRODUCT_CATEGORIES.includes(input.category) || !Number.isFinite(input.daysLeft) || input.daysLeft < 1) return err("validation", "Check the product name, brand, category, and expiry.");
-    const existing = this.storage.read();
+    const existing = await this.storage.read();
     if (!existing.ok) return existing;
-    const product: Product = { ...input, name, brand, id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${name}`, tone: "lilac", icon: brand.slice(0, 1).toUpperCase(), imageUrl: input.imageUrl ?? null, description: input.description?.trim() || `${input.category} product by ${brand}.`, favourite: false, addedAt: new Date().toISOString(), ingredients: input.ingredients ?? [] };
-    const saved = this.storage.write([product, ...existing.value]);
-    return saved.ok ? ok(product) : saved;
+    const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${name}`;
+    let imageId: string | undefined;
+    if (input.imageBlob) {
+      imageId = `product-image-${id}`;
+      try { await writeDatabaseImage(imageId, input.imageBlob); }
+      catch (cause) { return err("storage", "Your product photo could not be saved on this device.", true, cause); }
+    }
+    const product: Product = { name, brand, category: input.category, daysLeft: input.daysLeft, barcode: input.barcode, imageId, id, tone: "lilac", icon: brand.slice(0, 1).toUpperCase(), imageUrl: imageId ? null : input.imageUrl ?? null, description: input.description?.trim() || `${input.category} product by ${brand}.`, favourite: false, addedAt: new Date().toISOString(), ingredients: input.ingredients ?? [] };
+    const saved = await this.storage.write([product, ...existing.value]);
+    return saved.ok ? ok((await this.hydrateImages([product]))[0]) : saved;
   }
 
   async setFavourite(productId: string, favourite: boolean): Promise<Result<Product>> {
-    this.migrateLegacy();
-    const existing = this.storage.read();
+    await this.migrateLegacy();
+    const existing = await this.storage.read();
     if (!existing.ok) return existing;
     const product = existing.value.find((item) => item.id === productId);
     if (!product) return err("not_found", "That product is no longer on your shelf.");
     const updated = { ...product, favourite };
-    const saved = this.storage.write(existing.value.map((item) => item.id === productId ? updated : item));
-    return saved.ok ? ok(updated) : saved;
+    const saved = await this.storage.write(existing.value.map((item) => item.id === productId ? updated : item));
+    return saved.ok ? ok((await this.hydrateImages([updated]))[0]) : saved;
   }
 }

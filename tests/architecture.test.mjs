@@ -51,6 +51,24 @@ test("morning and night routines use independent storage", async () => {
 
 test("data exports are restricted to ShelfCare storage", async () => {
   const exporter = await readFile(path.join(root, "src/features/auth/export-local-data.ts"), "utf8");
-  assert.match(exporter, /SHELFCARE_STORAGE_PREFIX = "shelflife\."/);
-  assert.match(exporter, /startsWith\(SHELFCARE_STORAGE_PREFIX\)/);
+  const database = await readFile(path.join(root, "src/platform/shelfcare-database.ts"), "utf8");
+  assert.match(database, /SHELFCARE_STORAGE_PREFIX = "shelflife\."/);
+  assert.match(database, /startsWith\(SHELFCARE_STORAGE_PREFIX\)/);
+  assert.match(exporter, /listShelfCareRecords/);
+});
+
+test("local records use IndexedDB with a local-storage migration and fallback", async () => {
+  const database = await readFile(path.join(root, "src/platform/shelfcare-database.ts"), "utf8");
+  const storage = await readFile(path.join(root, "src/platform/versioned-storage.ts"), "utf8");
+  assert.match(database, /indexedDB\.open\(DATABASE_NAME, DATABASE_VERSION\)/);
+  assert.match(database, /createObjectStore\(RECORD_STORE, \{ keyPath: "key" \}\)/);
+  assert.match(database, /DATABASE_VERSION = 2/);
+  assert.match(database, /DATABASE_MIGRATIONS/);
+  assert.match(database, /createObjectStore\(IMAGE_STORE, \{ keyPath: "id" \}\)/);
+  assert.match(database, /LOCAL_STORAGE_MIGRATION_KEY/);
+  assert.match(database, /localStorage\.removeItem\(record\.key\)/);
+  assert.match(database, /localStorage\.setItem\(key, value\)/);
+  assert.match(storage, /readDatabaseRecord/);
+  assert.match(storage, /writeDatabaseRecord/);
+  assert.doesNotMatch(storage, /window\.localStorage/);
 });

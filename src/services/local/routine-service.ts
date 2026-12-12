@@ -20,7 +20,7 @@ export class LocalRoutineService implements RoutineService {
   async get(period: RoutinePeriod): Promise<Result<readonly RoutineStep[]>> { return this.storageFor(period).read(); }
   async toggle(period: RoutinePeriod, stepId: string): Promise<Result<readonly RoutineStep[]>> {
     const storage = this.storageFor(period);
-    const current = storage.read();
+    const current = await storage.read();
     if (!current.ok) return current;
     if (!current.value.some((step) => step.id === stepId)) return err("not_found", "That routine step no longer exists.");
     return storage.write(current.value.map((step) => step.id === stepId ? { ...step, complete: !step.complete } : step));

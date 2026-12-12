@@ -7,12 +7,12 @@ import { SheetCloseButton, useSheetClose } from "@/src/ui/sheet-controls";
 const skinTypes = ["Oily", "Dry", "Combination", "Sensitive", "Not sure"];
 const goals = ["Reduce acne", "Improve hydration", "Brighten complexion", "Support healthy ageing"];
 
-export function SkinProfileSheet({ initialSkin, initialGoals, onClose, onSave }: { initialSkin: string; initialGoals: readonly string[]; onClose: () => void; onSave: (skin: string, goals: readonly string[]) => void }) {
+export function SkinProfileSheet({ initialSkin, initialGoals, onClose, onSave }: { initialSkin: string; initialGoals: readonly string[]; onClose: () => void; onSave: (skin: string, goals: readonly string[]) => Promise<void> | void }) {
   const [skin, setSkin] = useState(initialSkin);
   const [selectedGoals, setSelectedGoals] = useState<string[]>([...initialGoals]);
   const dirty = skin !== initialSkin || selectedGoals.join("|") !== initialGoals.join("|");
   const requestClose = useSheetClose(onClose, dirty);
-  const submit = (event: FormEvent) => { event.preventDefault(); onSave(skin, selectedGoals); };
+  const submit = (event: FormEvent) => { event.preventDefault(); void onSave(skin, selectedGoals); };
   return <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Skin profile settings"><button className="modal-backdrop" onClick={requestClose} aria-label="Close skin profile" /><section className="bottom-sheet preferences-sheet"><div className="sheet-handle" /><SheetCloseButton onClose={requestClose} label="Close skin profile" /><div className="settings-sheet-icon"><ShieldCheck aria-hidden="true" /></div><h2>Skin profile</h2><p>These details help keep ingredient notes and care tips relevant to you.</p><form onSubmit={submit}><fieldset><legend>Skin type</legend><div className="choice-chips">{skinTypes.map((option) => <button type="button" key={option} className={skin === option ? "selected" : ""} aria-pressed={skin === option} onClick={() => setSkin(option)}>{option}</button>)}</div></fieldset><fieldset><legend>Care goals</legend><div className="product-chips">{goals.map((goal) => <button type="button" key={goal} className={selectedGoals.includes(goal) ? "selected" : ""} aria-pressed={selectedGoals.includes(goal)} onClick={() => setSelectedGoals((current) => current.includes(goal) ? current.filter((item) => item !== goal) : [...current, goal])}>{goal}</button>)}</div></fieldset><button className="primary-button checkin-save">Save profile</button></form></section></div>;
 }
 

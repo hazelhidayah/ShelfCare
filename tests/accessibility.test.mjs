@@ -90,8 +90,11 @@ test("reachable UI does not advertise unsupported online or notification feature
 
 test("local exports remain namespaced and portable", async () => {
   const exporter = await read("src/features/auth/export-local-data.ts");
-  assert.match(exporter, /SHELFCARE_STORAGE_PREFIX = "shelflife\."/);
-  assert.match(exporter, /formatVersion: 1/);
+  const database = await read("src/platform/shelfcare-database.ts");
+  assert.match(database, /SHELFCARE_STORAGE_PREFIX = "shelflife\."/);
+  assert.match(exporter, /listShelfCareRecords/);
+  assert.match(exporter, /formatVersion: 2/);
+  assert.match(exporter, /listDatabaseImages/);
   assert.match(exporter, /application\/json/);
   assert.match(exporter, /shelfcare-backup-/);
 });

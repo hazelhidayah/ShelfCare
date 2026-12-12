@@ -10,6 +10,7 @@ export type Product = Readonly<{
   tone: string;
   icon: string;
   barcode?: string;
+  imageId?: string;
   imageUrl: string | null;
   description: string;
   favourite: boolean;
@@ -23,6 +24,7 @@ export type NewProduct = Readonly<{
   category: ProductCategory;
   daysLeft: number;
   barcode?: string;
+  imageBlob?: Blob | null;
   imageUrl?: string | null;
   description?: string;
   ingredients?: readonly string[];

@@ -25,6 +25,7 @@ import { HelpSheet, SkinProfileSheet } from "@/src/features/auth/preferences-she
 import { ArrowRight, BookHeart, CalendarPlus, CircleHelp, Clock3, Copy, Grid2X2, HardDrive, Heart, Home, List, Moon, PackagePlus, PencilLine, Plus, ScanBarcode, Search, ShieldCheck, SmilePlus, Sun, UserRound } from "lucide-react";
 import { dateFromKey } from "@/src/domain/date";
 import { ShelfIcon } from "@/src/ui/nav-icons";
+import { readDatabaseRecord, writeDatabaseRecord } from "@/src/platform/shelfcare-database";
 
 type Tab = "Today" | "Shelf" | "Routine" | "You";
 type Overlay = "add-choice" | "add" | "scan" | "notebook" | "checkin" | "calendar" | "account" | "routine-editor" | "profile-editor" | "skin-profile" | "help" | null;
@@ -65,17 +66,18 @@ export default function ShelfCareApp() {
   }, [sheetOpen]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    let cancelled = false;
+    void (async () => {
       try {
-        const saved = JSON.parse(window.localStorage.getItem("shelflife.profile") ?? "null") as unknown;
-        if (typeof saved !== "object" || saved === null) return;
+        const saved = JSON.parse(await readDatabaseRecord("shelflife.profile") ?? "null") as unknown;
+        if (cancelled || typeof saved !== "object" || saved === null) return;
         if ("name" in saved && typeof saved.name === "string" && saved.name.trim()) setProfileName(saved.name.trim());
         if ("imageUrl" in saved && (typeof saved.imageUrl === "string" || saved.imageUrl === null)) setProfileImage(saved.imageUrl);
         if ("skinType" in saved && typeof saved.skinType === "string") setSkinType(saved.skinType);
         if ("skinGoals" in saved && Array.isArray(saved.skinGoals) && saved.skinGoals.every((goal) => typeof goal === "string")) setSkinGoals(saved.skinGoals);
       } catch { /* Keep the safe default profile when older data is malformed. */ }
-    }, 0);
-    return () => window.clearTimeout(timer);
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   const flash = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 2600); };
@@ -115,22 +117,24 @@ export default function ShelfCareApp() {
     const result = await routineFeature.replace(copied);
     flash(result.ok ? `${routinePeriod === "morning" ? "Night" : "Morning"} routine copied` : result.error.message);
   };
-  const saveProfile = (profile: { name: string; imageUrl: string | null }) => {
+  const saveProfile = async (profile: { name: string; imageUrl: string | null }) => {
     let existing: Record<string, unknown> = {};
     try {
-      const parsed = JSON.parse(window.localStorage.getItem("shelflife.profile") ?? "null") as unknown;
+      const parsed = JSON.parse(await readDatabaseRecord("shelflife.profile") ?? "null") as unknown;
       if (typeof parsed === "object" && parsed !== null) existing = parsed as Record<string, unknown>;
     } catch { /* Replace malformed profile data with the validated edit. */ }
     try {
-      window.localStorage.setItem("shelflife.profile", JSON.stringify({ ...existing, ...profile }));
+      await writeDatabaseRecord("shelflife.profile", JSON.stringify({ ...existing, ...profile }));
       setProfileName(profile.name); setProfileImage(profile.imageUrl); setOverlay(null); flash("Profile updated");
     } catch { flash("Your profile photo could not be saved. Try a smaller image."); }
   };
-  const saveSkinProfile = (nextSkin: string, nextGoals: readonly string[]) => {
+  const saveSkinProfile = async (nextSkin: string, nextGoals: readonly string[]) => {
     let existing: Record<string, unknown> = {};
-    try { const parsed = JSON.parse(window.localStorage.getItem("shelflife.profile") ?? "null") as unknown; if (typeof parsed === "object" && parsed !== null) existing = parsed as Record<string, unknown>; } catch { /* Replace malformed data. */ }
-    window.localStorage.setItem("shelflife.profile", JSON.stringify({ ...existing, name: profileName, imageUrl: profileImage, skinType: nextSkin, skinGoals: nextGoals }));
-    setSkinType(nextSkin); setSkinGoals([...nextGoals]); setOverlay(null); flash("Skin profile updated");
+    try { const parsed = JSON.parse(await readDatabaseRecord("shelflife.profile") ?? "null") as unknown; if (typeof parsed === "object" && parsed !== null) existing = parsed as Record<string, unknown>; } catch { /* Replace malformed data. */ }
+    try {
+      await writeDatabaseRecord("shelflife.profile", JSON.stringify({ ...existing, name: profileName, imageUrl: profileImage, skinType: nextSkin, skinGoals: nextGoals }));
+      setSkinType(nextSkin); setSkinGoals([...nextGoals]); setOverlay(null); flash("Skin profile updated");
+    } catch { flash("Your skin profile could not be saved on this device."); }
   };
 
   const tabs: Array<{ name: Tab | "Add"; icon: React.ReactNode }> = [
@@ -191,7 +195,7 @@ export default function ShelfCareApp() {
 
   if (!hydrated) return <main className="app-shell"><div className="phone-app"><div className="app-startup" role="status" aria-live="polite"><strong>ShelfCare</strong><span>Opening your shelf…</span></div></div></main>;
 
-  return <main className="app-shell"><div className="brand-rail" aria-hidden="true"><div className="brand-mark"><span className="leaf">◒</span><strong>ShelfCare</strong></div><p>Your makeup and skincare companion.</p><div className="rail-quote">“Know what you own.<br />Use what you love.”</div></div><div className="phone-app"><div className={`mobile-content${sheetOpen ? " sheet-open" : ""}`} inert={sheetOpen} aria-hidden={sheetOpen || undefined}>{activeTab === "Today" && renderToday()}{activeTab === "Shelf" && renderShelf()}{activeTab === "Routine" && renderRoutine()}{activeTab === "You" && renderProfile()}</div>
+  return <main className="app-shell"><div className="phone-app"><div className={`mobile-content${sheetOpen ? " sheet-open" : ""}`} inert={sheetOpen} aria-hidden={sheetOpen || undefined}>{activeTab === "Today" && renderToday()}{activeTab === "Shelf" && renderShelf()}{activeTab === "Routine" && renderRoutine()}{activeTab === "You" && renderProfile()}</div>
     <nav className="bottom-nav" aria-label="Primary navigation" inert={sheetOpen} aria-hidden={sheetOpen || undefined}>{tabs.map((tab) => <button key={tab.name} className={`${activeTab === tab.name ? "active" : ""} ${tab.name === "Add" ? "add-nav" : ""}`} aria-label={tab.name === "Add" ? "Add product" : undefined} aria-current={activeTab === tab.name ? "page" : undefined} onClick={() => tab.name === "Add" ? openAdd() : setActiveTab(tab.name)}><span aria-hidden="true">{tab.icon}</span>{tab.name !== "Add" && <small>{tab.name}</small>}</button>)}</nav>
     {notice && <div className="toast" role="status">✓ {notice}</div>}
     {overlay === "add-choice" && <AddProductChoiceSheet onClose={() => setOverlay(null)} onScan={() => setOverlay("scan")} onManual={() => setOverlay("add")} />}
@@ -204,7 +208,7 @@ export default function ShelfCareApp() {
     {overlay === "profile-editor" && <ProfileEditorSheet name={profileName} imageUrl={profileImage} onClose={() => setOverlay(null)} onSave={saveProfile} />}
     {overlay === "skin-profile" && <SkinProfileSheet initialSkin={skinType} initialGoals={skinGoals} onClose={() => setOverlay(null)} onSave={saveSkinProfile} />}
     {overlay === "help" && <HelpSheet onClose={() => setOverlay(null)} />}
-    {overlay === "account" && <AccountSheet onClose={() => setOverlay(null)} onExport={() => { const count = exportShelfCareData(); flash(`Backup downloaded with ${count} saved ${count === 1 ? "section" : "sections"}`); }} />}
+    {overlay === "account" && <AccountSheet onClose={() => setOverlay(null)} onExport={async () => { const count = await exportShelfCareData(); flash(`Backup downloaded with ${count} saved ${count === 1 ? "section" : "sections"}`); }} />}
     {selectedProduct && <ProductDetailsSheet product={selectedProduct} ingredients={services.ingredients} onClose={() => setSelectedProduct(null)} onNotice={flash} />}
   </div></main>;
 }
