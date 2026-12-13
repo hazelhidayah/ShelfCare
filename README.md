@@ -147,11 +147,26 @@ npm audit --omit=dev
 
 ### Product dates and reminders
 
-When adding a product, enter its printed expiry date and (optionally) the number of months it remains usable after opening. You can mark it opened and set or correct its opening date from the product details. ShelfCare uses the earlier of the printed expiry and calculated opened-life date when showing expiry status and filtering products. Products without a date continue to use the legacy days-left estimate.
+ShelfCare keeps two dates separate:
 
-Reminder choices are stored per product. Open its details, enable the relevant reminder, and choose **Download calendar reminder**. The `.ics` file includes an all-day event and an alert at 9 a.m. on the calendar day before the expiry date. Add the file to Apple Calendar, Google Calendar, or another phone calendar to receive its alerts. Dates follow the device's current timezone. ShelfCare is a browser app and does not send native push notifications or run scheduled alerts while closed. Opening a product starts its after-opening calculation from the saved opened date.
+- **Printed expiry date:** the date printed on the product packaging.
+- **Use-after-opening date:** the opening date plus the product's stated shelf life in months (for example, 6 months). Month-end dates are clamped to the last valid day of the destination month.
 
-Local data is stored under namespaced `shelflife.*` browser-storage keys for compatibility with earlier prototypes. Exporting data collects only keys inside that namespace; unrelated browser data is excluded.
+To use product-life tracking:
+
+1. Add a product manually or review a barcode lookup, then enter its printed expiry date and/or shelf life after opening. Shelf life accepts 1–60 months.
+2. Once opened, open the product details and choose **Mark opened today**, or enter/correct the opening date yourself. An opening date without a shelf life does not produce an after-opening expiry.
+3. ShelfCare calculates the active expiry from whichever available date comes first: the printed expiry or the use-after-opening date. Product cards and expiry filters use that date. If neither date is available, older products continue to use their saved days-left estimate.
+4. In product details, enable the reminder for each date you want to track. The opened-life reminder becomes available once both an opening date and shelf life are set.
+5. Confirm the calendar-file consent and choose **Download calendar reminder**. The `.ics` file contains one all-day calendar event for each enabled, valid reminder. Import the downloaded file into Apple Calendar, Google Calendar, or another calendar app; the event includes an alert for 9 a.m. on the calendar day before its expiry date.
+
+Product dates are stored as local calendar dates and are calculated using the device's current timezone. Calendar import and alert behavior can vary by calendar app and its notification settings. ShelfCare does not request calendar access, create calendar events directly, or send native push notifications; reminders are managed by the calendar app after you import the file. If you later change a product's dates or reminder choices, download and import an updated calendar file. Remove any old event in your calendar app to avoid duplicate alerts.
+
+### Local storage and backups
+
+ShelfCare stores data on the current browser origin. IndexedDB is the primary store for app records and product-image blobs, with local storage as a fallback. On first use, compatible legacy values under the `shelflife.*` namespace are migrated into IndexedDB. Product records use the `shelflife.products.v5` schema; the product service upgrades supported earlier product records while preserving existing product fields. Storage schema upgrades are versioned and applied sequentially.
+
+The app does not sync data between browsers or devices. A different browser, device, or deployment hostname has a separate data store. Export a backup before clearing site data or changing origin. **Data & backup** downloads a portable JSON file containing ShelfCare records and saved product images; unrelated browser data is excluded. Import/restore from backup is not currently supported.
 
 The export includes:
 
@@ -159,7 +174,8 @@ The export includes:
 - routine steps and completion state;
 - calendar check-ins;
 - saved insights;
-- profile and skin preferences.
+- profile and skin preferences;
+- saved product images.
 
 Removing browser storage removes local-only ShelfCare data, so local users should export a backup before clearing their browser or changing devices.
 
