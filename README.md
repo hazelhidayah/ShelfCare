@@ -28,7 +28,8 @@ The app brings product tracking, expiry awareness, daily skin notes, and routine
 |---|---|---|
 | **Beauty shelf** | Organises skincare, makeup, haircare, and bodycare in cards or a compact list. |
 | **Barcode lookup** | Looks up product details from a barcode, with manual entry as a fallback. |
-| **Expiry awareness** | Surfaces products that need attention before they expire. |
+| **Expiry tracking** | Tracks printed expiry dates and use-after-opening shelf life separately. |
+| **Calendar reminders** | Exports selected product expiry reminders as calendar files you can add to your phone calendar. |
 | **Daily check-ins** | Records skin condition, mood, products used, routine progress, and notes. |
 | **Routine builder** | Keeps separate morning and night routines with up to 15 editable steps each. |
 | **Insight notebook** | Saves useful daily insights for later reference. |
@@ -143,6 +144,12 @@ npm audit --omit=dev
 `npm test` creates a production build before running the architecture and rendered-output checks.
 
 ## Data and privacy
+
+### Product dates and reminders
+
+When adding a product, enter its printed expiry date and (optionally) the number of months it remains usable after opening. You can mark it opened and set or correct its opening date from the product details. ShelfCare uses the earlier of the printed expiry and calculated opened-life date when showing expiry status and filtering products. Products without a date continue to use the legacy days-left estimate.
+
+Reminder choices are stored per product. Open its details, enable the relevant reminder, and choose **Download calendar reminder**. The `.ics` file includes an all-day event and an alert at 9 a.m. on the calendar day before the expiry date. Add the file to Apple Calendar, Google Calendar, or another phone calendar to receive its alerts. Dates follow the device's current timezone. ShelfCare is a browser app and does not send native push notifications or run scheduled alerts while closed. Opening a product starts its after-opening calculation from the saved opened date.
 
 Local data is stored under namespaced `shelflife.*` browser-storage keys for compatibility with earlier prototypes. Exporting data collects only keys inside that namespace; unrelated browser data is excluded.
 

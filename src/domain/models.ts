@@ -7,6 +7,11 @@ export type Product = Readonly<{
   brand: string;
   category: ProductCategory;
   daysLeft: number;
+  expiresOn?: string | null;
+  openedOn?: string | null;
+  shelfLifeMonths?: number | null;
+  remindOnExpiry?: boolean;
+  remindAfterOpening?: boolean;
   tone: string;
   icon: string;
   barcode?: string;
@@ -23,6 +28,11 @@ export type NewProduct = Readonly<{
   brand: string;
   category: ProductCategory;
   daysLeft: number;
+  expiresOn?: string | null;
+  openedOn?: string | null;
+  shelfLifeMonths?: number | null;
+  remindOnExpiry?: boolean;
+  remindAfterOpening?: boolean;
   barcode?: string;
   imageBlob?: Blob | null;
   imageUrl?: string | null;

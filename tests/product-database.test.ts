@@ -36,7 +36,7 @@ test("stores uploaded product photos as Blobs instead of product JSON", async ()
   assert.match(added.value.imageUrl ?? "", /^blob:/);
   assert.match(added.value.imageId ?? "", /^product-image-/);
 
-  const raw = await database.readDatabaseRecord("shelflife.products.v4");
+  const raw = await database.readDatabaseRecord("shelflife.products.v5");
   assert.ok(raw);
   assert.doesNotMatch(raw, /data:image/);
   assert.match(raw, new RegExp(added.value.imageId ?? "missing-image-id"));

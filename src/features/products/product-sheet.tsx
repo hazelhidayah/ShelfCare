@@ -41,7 +41,12 @@ export function ProductSheet({ prefill, onClose, onAdd, onScan }: { prefill: Bar
     const form = new FormData(event.currentTarget);
     await onAdd({
       name: String(form.get("name") ?? ""), brand: String(form.get("brand") ?? ""),
-      category: String(form.get("category")) as NewProduct["category"], daysLeft: Number(form.get("days")),
+      category: String(form.get("category")) as NewProduct["category"], daysLeft: form.get("expiresOn") ? Math.max(1, Math.ceil((new Date(`${String(form.get("expiresOn"))}T00:00:00`).getTime() - new Date(new Date().toDateString()).getTime()) / 86_400_000)) : 3650,
+      expiresOn: String(form.get("expiresOn") ?? "") || null,
+      shelfLifeMonths: Number(form.get("shelfLifeMonths")) || null,
+      openedOn: String(form.get("openedOn") ?? "") || null,
+      remindOnExpiry: form.get("remindOnExpiry") === "on",
+      remindAfterOpening: form.get("remindAfterOpening") === "on",
       barcode: prefill?.barcode, imageBlob, imageUrl, description: String(form.get("description") ?? ""), ingredients: prefill?.ingredients ?? [],
     });
   };
@@ -54,7 +59,10 @@ export function ProductSheet({ prefill, onClose, onAdd, onScan }: { prefill: Bar
       <label>Product name<input required name="name" defaultValue={prefill?.name} placeholder="e.g. Water Sleeping Mask" /></label>
       <label>Brand<input required name="brand" defaultValue={prefill?.brand} placeholder="e.g. Laneige" /></label>
       <label>Description<textarea name="description" rows={2} defaultValue={prefill?.description ?? ""} placeholder="Texture, finish, purpose…" /></label>
-      <div className="form-row"><label>Category<select name="category" defaultValue={prefill?.category}>{PRODUCT_CATEGORIES.map((category) => <option key={category}>{category}</option>)}</select></label><label>Days until expiry<input name="days" type="number" defaultValue="90" min="1" max="3650" /></label></div>
+      <div className="form-row"><label>Category<select name="category" defaultValue={prefill?.category}>{PRODUCT_CATEGORIES.map((category) => <option key={category}>{category}</option>)}</select></label><label>Expiry date<input name="expiresOn" type="date" /></label></div>
+      <div className="form-row"><label>Shelf life after opening (months)<input name="shelfLifeMonths" type="number" min="1" max="60" placeholder="e.g. 6" /></label><label>Opened on<input name="openedOn" type="date" /></label></div>
+      <label className="reminder-choice"><input name="remindOnExpiry" type="checkbox" /> Add expiry reminder to my calendar</label>
+      <label className="reminder-choice"><input name="remindAfterOpening" type="checkbox" /> Remind me when opened shelf life ends</label>
       <div className="sheet-actions"><button type="button" className="scan-button" onClick={switchToBarcode}>Enter barcode instead</button><button className="primary-button" type="submit" disabled={processingImage}>Add product</button></div>
     </form></section>
   </div>;

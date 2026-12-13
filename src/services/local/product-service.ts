@@ -18,7 +18,7 @@ const seedProducts: Product[] = [
 ];
 
 export class LocalProductTrackingService implements ProductTrackingService {
-  private readonly storage = new VersionedStorage("shelflife.products.v4", 4, seedProducts, isProductList);
+  private readonly storage = new VersionedStorage("shelflife.products.v5", 5, seedProducts.map((product) => ({ ...product, expiresOn: null, openedOn: null, shelfLifeMonths: null, remindOnExpiry: false, remindAfterOpening: false })), isProductList);
   private readonly imageUrls = new Map<string, string>();
 
   private async migrateImages(products: readonly Product[]): Promise<Product[]> {
@@ -54,6 +54,11 @@ export class LocalProductTrackingService implements ProductTrackingService {
   private async migrateLegacy() {
     if (typeof window === "undefined" || await this.storage.exists()) return;
     try {
+      const versionFour = JSON.parse(await readDatabaseRecord("shelflife.products.v4") ?? "null") as { data?: unknown } | null;
+      if (versionFour && isProductList(versionFour.data)) {
+        await this.storage.write(versionFour.data.map((product) => ({ ...product, expiresOn: null, openedOn: null, shelfLifeMonths: null, remindOnExpiry: false, remindAfterOpening: false })));
+        return;
+      }
       const versionThree = JSON.parse(await readDatabaseRecord("shelflife.products.v3") ?? "null") as { data?: unknown } | null;
       if (versionThree && isProductList(versionThree.data)) {
         await this.storage.write(await this.migrateImages(versionThree.data));
@@ -93,7 +98,7 @@ export class LocalProductTrackingService implements ProductTrackingService {
       try { await writeDatabaseImage(imageId, input.imageBlob); }
       catch (cause) { return err("storage", "Your product photo could not be saved on this device.", true, cause); }
     }
-    const product: Product = { name, brand, category: input.category, daysLeft: input.daysLeft, barcode: input.barcode, imageId, id, tone: "lilac", icon: brand.slice(0, 1).toUpperCase(), imageUrl: imageId ? null : input.imageUrl ?? null, description: input.description?.trim() || `${input.category} product by ${brand}.`, favourite: false, addedAt: new Date().toISOString(), ingredients: input.ingredients ?? [] };
+    const product: Product = { name, brand, category: input.category, daysLeft: input.daysLeft, expiresOn: input.expiresOn ?? null, openedOn: input.openedOn ?? null, shelfLifeMonths: input.shelfLifeMonths ?? null, remindOnExpiry: input.remindOnExpiry ?? false, remindAfterOpening: input.remindAfterOpening ?? false, barcode: input.barcode, imageId, id, tone: "lilac", icon: brand.slice(0, 1).toUpperCase(), imageUrl: imageId ? null : input.imageUrl ?? null, description: input.description?.trim() || `${input.category} product by ${brand}.`, favourite: false, addedAt: new Date().toISOString(), ingredients: input.ingredients ?? [] };
     const saved = await this.storage.write([product, ...existing.value]);
     return saved.ok ? ok((await this.hydrateImages([product]))[0]) : saved;
   }
@@ -106,6 +111,16 @@ export class LocalProductTrackingService implements ProductTrackingService {
     if (!product) return err("not_found", "That product is no longer on your shelf.");
     const updated = { ...product, favourite };
     const saved = await this.storage.write(existing.value.map((item) => item.id === productId ? updated : item));
+    return saved.ok ? ok((await this.hydrateImages([updated]))[0]) : saved;
+  }
+
+  async update(productId: string, changes: Partial<Pick<Product, "openedOn" | "expiresOn" | "shelfLifeMonths" | "remindOnExpiry" | "remindAfterOpening">>): Promise<Result<Product>> {
+    const current = await this.storage.read();
+    if (!current.ok) return current;
+    const product = current.value.find((item) => item.id === productId);
+    if (!product) return err("not_found", "That product is no longer on your shelf.");
+    const updated = { ...product, ...changes };
+    const saved = await this.storage.write(current.value.map((item) => item.id === productId ? updated : item));
     return saved.ok ? ok((await this.hydrateImages([updated]))[0]) : saved;
   }
 }
