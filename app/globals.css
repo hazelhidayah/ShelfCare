@@ -25,6 +25,8 @@ h1 { font-family:var(--font-display);font-size:30px;font-weight:700;letter-spaci
 .week-strip { display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:24px 0 16px; }
 .week-strip button { position:relative;border:0;background:transparent;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 2px;color:var(--muted);cursor:pointer; }
 .week-strip button.selected { background:var(--olive);color:white; }
+.week-strip button { transition:background-color .18s ease,color .18s ease,transform .18s cubic-bezier(.2,.8,.2,1); }
+.week-strip button:active { transform:scale(.94); }
 .week-strip .today-marker { display:block;width:8px;height:8px;border-radius:50%;background:var(--coral); }
 .health-card { min-height:220px;border-radius:28px;padding:24px 20px;display:flex;align-items:center;gap:12px; }
 .health-copy { flex:1; }
@@ -160,6 +162,8 @@ body { font-size:15px;line-height:1.35; }
 /* Compact, defined elevation for cream-beige content cards */
 .health-card,.day-snapshot,.product-card,.routine-list button,.profile-stats,.menu-list button,.loading-card,.ingredient-results,.saved-insights article { background:#f7e7d9;border:1px solid #d8ccc3;box-shadow:0 2px 4px rgba(56,56,56,.1); }
 .routine-list button.done { background:#f0dfd1;border-color:#d1c3b8; }
+.routine-list button .check { transition:background-color .2s ease,color .2s ease,transform .24s cubic-bezier(.2,1.4,.4,1); }
+.routine-list button.done .check { animation:completion-pulse .34s ease-out; }
 .routine-list button,.routine-list button.done,.menu-list button { border-color:rgba(56,56,56,.05); }
 .product-card:hover { box-shadow:0 3px 5px rgba(56,56,56,.13); }
 .care-note { background:transparent;border:0;border-top:1px solid #d8ccc3;border-radius:0;box-shadow:none;padding:16px 2px 0;margin-top:22px;color:var(--muted); }
@@ -167,6 +171,10 @@ body { font-size:15px;line-height:1.35; }
 
 /* Calm surface hierarchy shared across the main pages */
 .quick-actions button { background:var(--peach-soft);border-color:#e7c4bc;box-shadow:0 2px 4px rgba(56,56,56,.065); }.quick-actions button:hover { background:#f3cec7;box-shadow:0 3px 6px rgba(56,56,56,.08); }.quick-actions button:active { background:#efc6be; }
+.quick-actions button,.bottom-nav button,.routine-list button,.filters button,.layout-toggle button { transition:transform .16s ease,background-color .18s ease,color .18s ease,box-shadow .18s ease; }
+.quick-actions button:active,.bottom-nav button:active,.routine-list button:active,.filters button:active,.layout-toggle button:active { transform:scale(.97); }
+.quick-actions svg,.bottom-nav svg { transition:transform .22s cubic-bezier(.2,.8,.2,1),filter .22s ease; }
+.bottom-nav button.active svg { filter:drop-shadow(0 1px 1px rgba(143,78,73,.18)); }
 .health-card,.day-snapshot { background:#f1f0ed;border-color:#d8d5d0;box-shadow:0 2px 4px rgba(56,56,56,.07); }
 .routine-summary { background:#f0efec;color:var(--ink);border:1px solid #d7d4cf;box-shadow:0 2px 4px rgba(56,56,56,.07); }.routine-progress { background:conic-gradient(var(--olive) 0 var(--progress),#d9d6d1 var(--progress)); }.routine-progress:before { background:var(--paper); }.routine-summary small { color:var(--muted); }.round-arrow { background:var(--olive);color:white;box-shadow:none; }
 .routine-hero,.routine-page.night .routine-hero { background:#efeeeb;border:1px solid #d8d5d0; }.routine-page.night .routine-hero>div>span { color:var(--coral); }
@@ -244,6 +252,8 @@ button,input,select,textarea,label,legend,small { font-size:max(12px,1em); }
 .filter-rail:after { content:"";position:absolute;top:0;right:0;width:22px;height:100%;pointer-events:none;background:linear-gradient(90deg,rgba(252,251,250,0),var(--cream)); }
 .shelf-tools .filters { width:100%;margin:0;padding-right:20px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none; }
 .shelf-tools .filters::-webkit-scrollbar { display:none; }
+.shelf-tools .filters { overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch; }
+.shelf-tools .filters button { scroll-snap-align:start; }
 .score small,.mini-score span,.routine-progress b,.routine-summary small,.round-arrow,.routine-hero>button,.check,.copy-routine-button,.profile-section-label small,.care-note p,.routine-limit-row small,.routine-delete-underlay,.month-weekdays span,.month-legend,.account-mode-label,.export-data-button small,.export-note,.profile-editor-note { font-size:12px; }
 
 /* Give routine fields and completion actions room on every phone width */
@@ -266,3 +276,6 @@ button,input,select,textarea,label,legend,small { font-size:max(12px,1em); }
   .summary-view-label { display:none; }
   .summary-expiry-button { gap:6px;padding-left:8px;padding-right:8px; }
 }
+
+@keyframes completion-pulse { 0%{transform:scale(.82)} 65%{transform:scale(1.16)} 100%{transform:scale(1)} }
+@media (prefers-reduced-motion:reduce) { .routine-list button.done .check { animation:none; } }
