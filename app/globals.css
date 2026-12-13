@@ -250,6 +250,33 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 button,input,select,textarea,label,legend,small { font-size:max(12px,1em); }
 .bottom-sheet input,.bottom-sheet select,.bottom-sheet textarea,.checkin-sheet textarea { font-size:16px; }
 .summary-expiry-button { min-height:44px; }
+
+/* Product details: keep controls readable and correctly aligned on phone widths. */
+.product-life-panel { display:flex;flex-direction:column;min-width:0; }
+.product-life-panel>label:not(.reminder-choice) { display:grid;grid-template-columns:minmax(0,1fr);gap:7px;width:100%;margin:0 0 10px; }
+.product-life-panel .opened-on-row { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;width:100%;margin:0 0 10px; }
+.product-life-panel .opened-on-row>label { display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;margin:0; }
+.product-life-panel .reminder-choice { display:flex;align-items:flex-start;gap:10px;width:100%;margin:4px 0;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);font-family:var(--font-display);font-size:13px;font-weight:400;line-height:1.4;color:var(--ink); }
+.product-life-panel>label.reminder-choice:nth-of-type(5) { margin-top:5px;margin-bottom:5px; }
+.product-life-panel .reminder-choice input[type="checkbox"] { flex:0 0 20px;width:20px;height:20px;margin:0;padding:0;accent-color:var(--coral); }
+.product-life-panel .scan-button { display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:10px 16px;text-align:center;white-space:normal;line-height:1.35;font-family:var(--font-display);font-size:14px; }
+.product-life-panel .mark-opened-button { width:auto;min-height:48px;margin:0 0 0 auto;padding:8px 12px;white-space:nowrap;font-size:12px; }
+.product-life-panel .calendar-download-button { align-self:stretch;width:100%;max-width:100%;min-height:44px;margin-top:14px;padding:9px 16px;gap:8px;border-color:var(--coral);background:var(--paper);color:var(--coral);box-shadow:0 2px 5px rgba(56,56,56,.07); }
+.product-life-panel .calendar-download-button svg { flex:0 0 16px; }
+.product-life-panel .calendar-download-button:hover:not(:disabled) { background:var(--peach-soft); }
+.product-life-panel .calendar-download-button:disabled { opacity:.5;cursor:not-allowed; }
+.product-life-panel .opened-life-date { margin:8px 0 4px;padding-bottom:10px;color:var(--muted);font-size:12px;line-height:1.45; }
+.product-life-panel .calendar-note,.product-life-panel .calendar-status { display:block;margin:3px 0 0;color:var(--muted);font-family:var(--font-reading);font-size:12px;line-height:1.5; }
+.product-life-panel .calendar-status { color:var(--olive-dark);font-weight:700; }
+.detail-sheet>h2 { font-weight:600; }
+.detail-sheet .detail-meta { margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.45; }
+@media (max-width:370px) { .product-life-panel .opened-on-row { grid-template-columns:minmax(0,1fr);gap:0; }.product-life-panel .mark-opened-button { justify-self:start;margin-top:2px; } }
+.detail-actions button { display:inline-flex;align-items:center;justify-content:center;gap:10px;width:fit-content;max-width:100%;min-height:44px;padding:10px 14px;border:1px solid #e8c4bc;border-radius:12px;background:var(--paper);color:var(--coral);font-family:var(--font-display);font-size:14px;font-weight:700;text-align:left;box-shadow:0 2px 5px rgba(56,56,56,.06); }
+.detail-actions { justify-items:end; }
+.detail-actions button svg { flex:0 0 18px;color:var(--coral);transition:transform .16s ease; }
+.detail-actions button:hover { background:var(--peach-soft);border-color:#dbaea5;color:#713d39; }
+.detail-actions button:hover svg { transform:translateX(3px); }
+.detail-actions button:active { transform:translateY(1px);box-shadow:none;color:var(--coral); }
 .shelf-tools { display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:stretch;margin:8px 0 13px; }
 .shelf-results-bar { display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px; }
 .shelf-results-bar>span { color:var(--muted);font-size:13px;font-weight:700; }
