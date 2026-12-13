@@ -212,6 +212,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .routine-sync-summary span { font-size:13px; }
 .routine-sync-summary strong { font-family:var(--font-display);font-size:16px; }
 .routine-sync-summary button { min-width:64px;min-height:44px;border:0;background:var(--paper);border-radius:11px;color:var(--coral);font-weight:800;cursor:pointer; }
+.bottom-sheet { scrollbar-width:none;-ms-overflow-style:none; }
+.bottom-sheet::-webkit-scrollbar { display:none; }
+.routine-sync-summary button { padding:0 16px;border:1px solid #b87570;background:var(--coral);color:#fff;box-shadow:0 2px 5px rgba(56,56,56,.16);white-space:nowrap; }
+.routine-sync-summary button:hover { background:#7d403c;box-shadow:0 3px 8px rgba(56,56,56,.2); }
+.routine-sync-summary button:active { transform:translateY(1px); }
 .empty-inline { color:var(--muted);font-size:13px;line-height:1.5;margin:8px 0 0; }
 .settings-sheet-icon { width:52px;height:52px;border-radius:17px;background:#f1efed;color:var(--coral);display:grid;place-items:center;margin-bottom:14px; }
 .settings-sheet-icon svg { width:25px;height:25px;stroke-width:1.7; }
