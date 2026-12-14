@@ -107,13 +107,14 @@ export default function ShelfCareApp() {
     const result = await productFeature.setFavourite(product.id, !product.favourite);
     flash(result.ok ? (result.value.favourite ? "Added to favourite products" : "Removed from favourites") : result.error.message);
   };
-  const updateProduct = async (changes: Partial<Pick<Product, "openedOn" | "expiresOn" | "shelfLifeMonths" | "remindOnExpiry" | "remindAfterOpening">>) => {
-    if (!selectedProduct) return;
+  const updateProduct = async (changes: Partial<Pick<Product, "openedOn" | "expiresOn" | "shelfLifeMonths" | "remindOnExpiry" | "remindAfterOpening" | "ingredients">>) => {
+    if (!selectedProduct) return false;
     const result = await services.products.update(selectedProduct.id, changes);
-    if (!result.ok) { flash(result.error.message); return; }
+    if (!result.ok) { flash(result.error.message); return false; }
     setSelectedProduct(result.value);
     await productFeature.refresh();
     flash("Product details updated");
+    return true;
   };
   const saveRoutine = async (nextSteps: readonly RoutineStep[]) => {
     const result = await routineFeature.replace(nextSteps);

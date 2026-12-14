@@ -6,7 +6,7 @@ export interface ProductTrackingService {
   list(): Promise<Result<readonly Product[]>>;
   add(input: NewProduct): Promise<Result<Product>>;
   setFavourite(productId: string, favourite: boolean): Promise<Result<Product>>;
-  update(productId: string, changes: Partial<Pick<Product, "openedOn" | "expiresOn" | "shelfLifeMonths" | "remindOnExpiry" | "remindAfterOpening">>): Promise<Result<Product>>;
+  update(productId: string, changes: Partial<Pick<Product, "openedOn" | "expiresOn" | "shelfLifeMonths" | "remindOnExpiry" | "remindAfterOpening" | "ingredients">>): Promise<Result<Product>>;
 }
 
 export interface BarcodeService {

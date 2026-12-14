@@ -17,6 +17,20 @@ const seedProducts: Product[] = [
   { id: "necessaire-lotion", name: "The Body Lotion", brand: "Nécessaire", category: "Bodycare", daysLeft: 145, tone: "green", icon: "N", imageUrl: "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=500&q=80", description: "Fast-absorbing daily body moisturiser.", favourite: false, addedAt: "2026-07-14T07:50:00Z", ingredients: ["Water", "Niacinamide", "Jojoba oil", "Peptides"] },
 ];
 
+const knownIngredients = new Map(seedProducts.map((product) => [product.id, product.ingredients]));
+const knownBarcodeIngredients = new Map([["8809572890474", ["Water", "Glycerin", "Squalane", "Fragrance"]]]);
+
+function repairMissingKnownIngredients(products: readonly Product[]): { products: Product[]; changed: boolean } {
+  let changed = false;
+  const repaired = products.map((product) => {
+    const ingredients = knownIngredients.get(product.id) ?? (product.barcode ? knownBarcodeIngredients.get(product.barcode) : undefined);
+    if (product.ingredients.length > 0 || !ingredients?.length) return product;
+    changed = true;
+    return { ...product, ingredients: [...ingredients] };
+  });
+  return { products: repaired, changed };
+}
+
 export class LocalProductTrackingService implements ProductTrackingService {
   private readonly storage = new VersionedStorage("shelflife.products.v5", 5, seedProducts.map((product) => ({ ...product, expiresOn: null, openedOn: null, shelfLifeMonths: null, remindOnExpiry: false, remindAfterOpening: false })), isProductList);
   private readonly imageUrls = new Map<string, string>();
@@ -75,8 +89,10 @@ export class LocalProductTrackingService implements ProductTrackingService {
     await this.migrateLegacy();
     const products = await this.storage.read();
     if (!products.ok) return products;
-    let storedProducts = products.value;
-    if (storedProducts.some((product) => product.imageUrl === legacyBarrierImage)) {
+    const ingredientRepair = repairMissingKnownIngredients(products.value);
+    let storedProducts = ingredientRepair.products;
+    const hasLegacyBarrierImage = storedProducts.some((product) => product.imageUrl === legacyBarrierImage);
+    if (ingredientRepair.changed || hasLegacyBarrierImage) {
       const updated = await this.storage.write(storedProducts.map((product) => product.imageUrl === legacyBarrierImage ? { ...product, imageUrl: barrierImage } : product));
       if (!updated.ok) return updated;
       storedProducts = updated.value;
@@ -114,7 +130,7 @@ export class LocalProductTrackingService implements ProductTrackingService {
     return saved.ok ? ok((await this.hydrateImages([updated]))[0]) : saved;
   }
 
-  async update(productId: string, changes: Partial<Pick<Product, "openedOn" | "expiresOn" | "shelfLifeMonths" | "remindOnExpiry" | "remindAfterOpening">>): Promise<Result<Product>> {
+  async update(productId: string, changes: Partial<Pick<Product, "openedOn" | "expiresOn" | "shelfLifeMonths" | "remindOnExpiry" | "remindAfterOpening" | "ingredients">>): Promise<Result<Product>> {
     const current = await this.storage.read();
     if (!current.ok) return current;
     const product = current.value.find((item) => item.id === productId);

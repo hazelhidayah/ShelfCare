@@ -157,10 +157,12 @@ To use product-life tracking:
 1. Add a product manually or review a barcode lookup, then enter its printed expiry date and/or shelf life after opening. Shelf life accepts 1–60 months.
 2. Once opened, open the product details and choose **Mark opened today**, or enter/correct the opening date yourself. An opening date without a shelf life does not produce an after-opening expiry.
 3. ShelfCare calculates the active expiry from whichever available date comes first: the printed expiry or the use-after-opening date. Product cards and expiry filters use that date. If neither date is available, older products continue to use their saved days-left estimate.
-4. In product details, enable the reminder for each date you want to track. The opened-life reminder becomes available once both an opening date and shelf life are set.
-5. Confirm the calendar-file consent and choose **Download calendar reminder**. The `.ics` file contains one all-day calendar event for each enabled, valid reminder. Import the downloaded file into Apple Calendar, Google Calendar, or another calendar app; the event includes an alert for 9 a.m. on the calendar day before its expiry date.
+4. In product details, choose **Remind me on the printed expiry date** and/or **Remind me when opened shelf life ends**. Each choice creates its own event, so both can produce two alerts on different dates. The opened-life reminder becomes available once both an opening date and shelf life are set.
+5. Choose **Add reminders to calendar** to review the file-import explanation, then choose **Download calendar file** to create the `.ics` file. This confirmation appears only when you ask to add reminders. ShelfCare does not request calendar access or add events directly; import the downloaded file into Apple Calendar, Google Calendar, or another calendar app. Each event includes an alert for 9 a.m. on the calendar day before its expiry date.
 
 Product dates are stored as local calendar dates and are calculated using the device's current timezone. Calendar import and alert behavior can vary by calendar app and its notification settings. ShelfCare does not request calendar access, create calendar events directly, or send native push notifications; reminders are managed by the calendar app after you import the file. If you later change a product's dates or reminder choices, download and import an updated calendar file. Remove any old event in your calendar app to avoid duplicate alerts.
+
+Ingredient lists can be added or edited after a product is on the shelf. Open the product and choose **Review ingredient notes** to open its ingredient page. Choose **Add list** or **Edit list** there and enter one ingredient per line. ShelfCare saves the list on the device and refreshes the ingredient notes from the saved list.
 
 ### Local storage and backups
 

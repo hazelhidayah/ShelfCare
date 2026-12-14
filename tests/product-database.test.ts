@@ -44,3 +44,53 @@ test("stores uploaded product photos as Blobs instead of product JSON", async ()
   assert.equal(images.length, 1);
   assert.equal(await images[0].blob.text(), "jpeg-data");
 });
+
+test("repairs missing ingredient lists for known saved products and preserves other data", async () => {
+  const indexedDB = new IDBFactory();
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { indexedDB, localStorage: new MemoryStorage() },
+  });
+  const { LocalProductTrackingService } = await import("../src/services/local/product-service");
+  const { writeDatabaseRecord, readDatabaseRecord } = await import("../src/platform/shelfcare-database");
+  const service = new LocalProductTrackingService();
+  const savedProducts = [
+    { id: "cosrx-snail", name: "Renamed by user", brand: "COSRX", category: "Skincare", daysLeft: 4, tone: "blue", icon: "S", imageUrl: null, description: "Saved description", favourite: false, addedAt: "2026-01-01", ingredients: [], expiresOn: "2027-01-01", openedOn: null, shelfLifeMonths: 6, remindOnExpiry: true, remindAfterOpening: false },
+    { id: "custom-product", name: "Custom", brand: "Brand", category: "Skincare", daysLeft: 12, tone: "blue", icon: "C", imageUrl: null, description: "", favourite: false, addedAt: "2026-01-01", ingredients: [] },
+    { id: "rare-blush", name: "Blush", brand: "Rare Beauty", category: "Makeup", daysLeft: 21, tone: "coral", icon: "R", imageUrl: null, description: "", favourite: false, addedAt: "2026-01-01", ingredients: ["User supplied ingredient"] },
+  ];
+  await writeDatabaseRecord("shelflife.products.v5", JSON.stringify({ version: 5, data: savedProducts }));
+
+  const result = await service.list();
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.deepEqual(result.value[0].ingredients, ["Snail secretion filtrate", "Betaine", "Panthenol", "Allantoin"]);
+  assert.equal(result.value[0].name, "Renamed by user");
+  assert.equal(result.value[0].expiresOn, "2027-01-01");
+  assert.deepEqual(result.value[1].ingredients, []);
+  assert.deepEqual(result.value[2].ingredients, ["User supplied ingredient"]);
+
+  const persisted = JSON.parse((await readDatabaseRecord("shelflife.products.v5")) ?? "null");
+  assert.deepEqual(persisted.data[0].ingredients, result.value[0].ingredients);
+});
+
+test("saves a user-edited ingredient list on an existing shelf product", async () => {
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { indexedDB: new IDBFactory(), localStorage: new MemoryStorage() },
+  });
+  const { LocalProductTrackingService } = await import("../src/services/local/product-service");
+  const service = new LocalProductTrackingService();
+  const listed = await service.list();
+  assert.equal(listed.ok, true);
+  if (!listed.ok) return;
+
+  const edited = await service.update(listed.value[0].id, { ingredients: ["Water", "Niacinamide", "Ceramide NP"] });
+  assert.equal(edited.ok, true);
+  if (!edited.ok) return;
+  assert.deepEqual(edited.value.ingredients, ["Water", "Niacinamide", "Ceramide NP"]);
+
+  const refreshed = await service.list();
+  assert.equal(refreshed.ok, true);
+  if (refreshed.ok) assert.deepEqual(refreshed.value[0].ingredients, ["Water", "Niacinamide", "Ceramide NP"]);
+});
