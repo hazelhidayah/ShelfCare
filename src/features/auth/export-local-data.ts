@@ -13,6 +13,8 @@ export async function exportShelfCareData(): Promise<number> {
   const data: Record<string, unknown> = {};
   const records = await listShelfCareRecords();
   for (const [key, raw] of Object.entries(records)) {
+    // Device push credentials are local-only and must never be copied into a backup.
+    if (key.startsWith("shelflife.push.")) continue;
     try { data[key] = JSON.parse(raw); } catch { data[key] = raw; }
   }
 

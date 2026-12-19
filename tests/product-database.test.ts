@@ -22,6 +22,12 @@ test("stores uploaded product photos as Blobs instead of product JSON", async ()
     import("../src/platform/shelfcare-database"),
   ]);
   const service = new LocalProductTrackingService();
+  const initialShelf = await service.list();
+  assert.equal(initialShelf.ok, true);
+  if (!initialShelf.ok) return;
+  assert.ok(initialShelf.value.some((product) => product.id === "cosrx-snail"));
+  assert.equal(initialShelf.value.length, 6);
+
   const imageBlob = new Blob(["jpeg-data"], { type: "image/jpeg" });
 
   const added = await service.add({
@@ -43,6 +49,13 @@ test("stores uploaded product photos as Blobs instead of product JSON", async ()
   const images = await database.listDatabaseImages();
   assert.equal(images.length, 1);
   assert.equal(await images[0].blob.text(), "jpeg-data");
+
+  const reloaded = await new LocalProductTrackingService().list();
+  assert.equal(reloaded.ok, true);
+  if (reloaded.ok) {
+    assert.ok(reloaded.value.some((product) => product.id === "cosrx-snail"));
+    assert.ok(reloaded.value.some((product) => product.id === added.value.id));
+  }
 });
 
 test("repairs missing ingredient lists for known saved products and preserves other data", async () => {

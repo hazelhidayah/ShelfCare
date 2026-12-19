@@ -12,7 +12,7 @@ export function AccountSheet({ onClose, onExport }: { onClose: () => void; onExp
       <div className="sheet-title"><div><h2>Saved on this device</h2></div><SheetCloseButton onClose={requestClose} label="Close data and backup settings" /></div>
       <section className="account-status local">
         <span><HardDrive aria-hidden="true" /></span>
-        <div><strong>Browser-only storage</strong><p>Your ShelfCare data stays in this browser. It is not uploaded or shared between devices.</p></div>
+        <div><strong>Browser-only storage</strong><p>Your products, diary, routines, photos, and notes stay in this browser. If you turn on push reminders, only this device&apos;s subscription and reminder schedule are sent to deliver alerts.</p></div>
       </section>
       <button className="export-data-button" onClick={() => void onExport()}><Download aria-hidden="true" /><span><strong>Export my ShelfCare data</strong><small>Download a portable JSON backup</small></span><span aria-hidden="true">›</span></button>
       <p className="export-note">The export includes only ShelfCare information saved in this browser.</p>

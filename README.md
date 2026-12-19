@@ -24,17 +24,19 @@ The app brings product tracking, expiry awareness, daily skin notes, and routine
 
 ## Highlights
 
-| | Feature | What it does |
-|---|---|---|
-| **Beauty shelf** | Organises skincare, makeup, haircare, and bodycare in cards or a compact list. |
-| **Barcode lookup** | Looks up product details from a barcode, with manual entry as a fallback. |
-| **Expiry tracking** | Tracks printed expiry dates and use-after-opening shelf life separately. |
-| **Calendar reminders** | Exports selected product expiry reminders as calendar files you can add to your phone calendar. |
-| **Daily check-ins** | Records skin condition, mood, products used, routine progress, and notes. |
-| **Routine builder** | Keeps separate morning and night routines with up to 15 editable steps each. |
-| **Insight notebook** | Saves useful daily insights for later reference. |
-| **Calendar history** | Shows saved diary check-ins over time. |
-| **Local data export** | Downloads a portable JSON backup containing only ShelfCare data. |
+| Feature | What it does |
+|---|---|
+| **Beauty shelf** | Keeps skincare, makeup, haircare, and bodycare products together. Search and filter the shelf, switch between card and compact-list views, and mark favourites. |
+| **Add products** | Add products from a barcode lookup result or enter product details manually. The barcode flow is a lookup form; it does not use the camera to scan barcodes. |
+| **Product details and ingredients** | Save printed expiry dates, opened dates, shelf life after opening, and ingredient lists. Add or edit ingredients later from the product's ingredient notes page. |
+| **Expiry tracking** | Calculates the active expiry from the earliest available printed expiry or use-after-opening date, and shows products that need attention. |
+| **Expiry and routine reminders** | Optionally allow push notifications on this device, choose daily morning/night routine times, and select printed-expiry and opened-shelf-life reminders per product. Push requires the separately deployed Cloudflare Worker described below. Calendar-file reminders remain available as an alternative. |
+| **Daily skin diary** | Record skin condition, mood, products used, routine progress, and a note for the day. |
+| **Morning and night routines** | Maintain separate routines with up to 15 editable steps each, and track which steps you complete. |
+| **Ingredient notes** | Review a product's saved ingredients and see notes based on the skin concerns in your profile. Ingredient lists can be entered or edited on that page. |
+| **Insight notebook** | Save daily insights to revisit later. |
+| **Calendar history** | Browse saved daily check-ins by date. |
+| **Local storage and export** | Stores data in the current browser's IndexedDB, with a local-storage fallback. Download a JSON backup of ShelfCare data and saved product photos. |
 
 ## Product principles
 
@@ -45,20 +47,26 @@ The app brings product tracking, expiry awareness, daily skin notes, and routine
 - **Resilient:** storage is versioned, service operations return typed results, and limits are enforced in both the interface and service layer.
 
 > [!NOTE]
-> The current build stores data only in the browser. Use Data & backup to download a portable copy before clearing browser storage or changing devices.
+> Product, diary, and routine records stay in the browser. Optional push reminders send the device subscription and reminder schedule to the notification service; push credentials are excluded from backups. Use Data & backup to download a portable copy before clearing browser storage or changing devices.
 
-## Design language
+## Colour palette
 
-ShelfCare uses warm, low-saturation colours with charcoal text and restrained elevation. Oat Inktrap gives headings personality; Lora keeps longer text comfortable to read.
+ShelfCare uses warm, low-saturation surfaces with terracotta accents and dark, readable text. Sora is used for headings and interface labels; Lora is used for reading text.
 
-| Token | Colour | Use |
+| Colour | Hex | Use |
 |---|---|---|
-| Soft Pink | `#F8EDEB` | Page foundation |
-| Blush Pink | `#F6D6CF` | Interactive cards and selected states |
-| Peach Orange | `#F6CAA0` | Highlights and calls to action |
-| Cream Orange | `#F4DCC7` | Information surfaces |
-| Paper | `#F9F9F9` | Inputs and raised content |
-| Charcoal | `#383838` | Primary text and icons |
+| Cream | `#FCFBFA` | Main app and phone surface |
+| Paper | `#F9F9F9` | Cards, form controls, and raised content |
+| Soft blush | `#F6D6CF` | Selected filters and soft accent panels |
+| Peach | `#F6CAA0` | Small highlights and decorative accents |
+| Pale rose | `#F6EDEB` | Subtle routine information surfaces |
+| Warm neutral | `#F4DCC7` | Pale badges and progress backgrounds |
+| Terracotta | `#8F4E49` | Primary accent for actions, labels, and selected navigation |
+| Charcoal | `#383838` | Main text and icons |
+| Muted taupe | `#5F5958` | Supporting text |
+| Light gray | `#E5E5E5` | Borders and dividers |
+| Outer page | `#FAF9F8` | Background around the phone app |
+| Phone frame | `#2E2E2B` | Phone outline and speaker cutout |
 
 ## Architecture
 
@@ -130,7 +138,49 @@ Build output directory: dist/client
 Root directory: leave blank
 ```
 
-No application secrets or runtime database bindings are required. Cloudflare supplies `CF_PAGES_URL` during the build, so generated social metadata uses the correct production or preview address. ShelfCare data remains local to each browser origin; export existing data before moving between deployment hostnames.
+The Pages site does not need private application secrets or a database. Cloudflare supplies `CF_PAGES_URL` during the build, so generated social metadata uses the correct production or preview address. Optional push reminders use a separate Cloudflare Worker and D1 database; see the setup below. ShelfCare product and diary data remains local to each browser origin; export existing data before moving between deployment hostnames.
+
+### Configure push reminders
+
+Push delivery uses a Cloudflare Worker with a small D1 database. This is separate from the static Cloudflare Pages and GitHub Pages sites, so the site can still run without it. Without the Worker URL configured at build time, the app reports that push reminders are unavailable. Browser notification permission is requested only after the user chooses **Allow push reminders on this device**. Calendar-file reminders do not require this service.
+
+The Worker stores a random per-device token hash, the browser push subscription, timezone, routine times, and opaque expiry-event IDs with their delivery times. It does not receive product names, ingredients, photos, or notes. Expiry reminders are scheduled for 9 a.m. in the device's timezone on the day before the selected expiry date; reminders with the same date are grouped into one alert. Routine reminders use the times selected in Push reminders settings. The Worker sends generic notification text. Product and diary records remain in that browser's local database.
+
+To configure the service:
+
+1. Create a D1 database and copy its ID into `database_id` in `push-worker/wrangler.jsonc`:
+
+   ```bash
+   npx wrangler d1 create shelfcare-push
+   ```
+
+2. Generate VAPID keys. Keep the private key secret; never put it in the app build or commit it:
+
+   ```bash
+   npm run generate:vapid
+   ```
+
+3. Apply the schema and set Worker secrets. Set `ALLOWED_ORIGINS` to the exact site origins, comma-separated, without trailing slashes. Include `http://localhost:5173` and `http://localhost:3000` for local testing, `https://shelfcare.pages.dev`, and `https://hazelhidayah.github.io` as applicable.
+
+   ```bash
+   npx wrangler d1 migrations apply shelfcare-push --remote --config push-worker/wrangler.jsonc
+   npx wrangler secret put VAPID_PUBLIC_KEY --config push-worker/wrangler.jsonc
+   npx wrangler secret put VAPID_PRIVATE_KEY --config push-worker/wrangler.jsonc
+   npx wrangler secret put VAPID_SUBJECT --config push-worker/wrangler.jsonc
+   npx wrangler secret put ALLOWED_ORIGINS --config push-worker/wrangler.jsonc
+   npx wrangler deploy --config push-worker/wrangler.jsonc
+   ```
+
+   Use a VAPID subject such as `mailto:you@example.com`. Wrangler prompts for each secret value. The deploy output includes the Worker URL.
+
+4. Set the public build variable `VITE_PUSH_API_BASE` to that Worker URL (for example, `https://shelfcare-push.<your-worker-subdomain>.workers.dev`):
+   - In Cloudflare Pages, add it as a production and preview build environment variable, then redeploy.
+   - In GitHub, add an Actions variable named `PUSH_API_BASE` under **Settings → Secrets and variables → Actions → Variables**. The Pages workflow maps it to `VITE_PUSH_API_BASE`; run the workflow again after adding it.
+   - For local development, put `VITE_PUSH_API_BASE=<Worker URL>` in an ignored `.env.local` file and restart the dev server.
+
+   The Worker allows browser requests only from the origins listed in `ALLOWED_ORIGINS`. GitHub Pages uses the origin `https://hazelhidayah.github.io` even though the app path includes `/ShelfCare/`.
+
+Push notifications require a supported browser and HTTPS (localhost is accepted for development). Browser permission can be revoked in browser settings; users can also turn the subscription off from ShelfCare's Push reminders settings. The Worker runs its scheduler every minute and keeps only device and reminder metadata needed for delivery.
 
 ### Quality checks
 
@@ -160,13 +210,15 @@ To use product-life tracking:
 4. In product details, choose **Remind me on the printed expiry date** and/or **Remind me when opened shelf life ends**. Each choice creates its own event, so both can produce two alerts on different dates. The opened-life reminder becomes available once both an opening date and shelf life are set.
 5. Choose **Add reminders to calendar** to review the file-import explanation, then choose **Download calendar file** to create the `.ics` file. This confirmation appears only when you ask to add reminders. ShelfCare does not request calendar access or add events directly; import the downloaded file into Apple Calendar, Google Calendar, or another calendar app. Each event includes an alert for 9 a.m. on the calendar day before its expiry date.
 
-Product dates are stored as local calendar dates and are calculated using the device's current timezone. Calendar import and alert behavior can vary by calendar app and its notification settings. ShelfCare does not request calendar access, create calendar events directly, or send native push notifications; reminders are managed by the calendar app after you import the file. If you later change a product's dates or reminder choices, download and import an updated calendar file. Remove any old event in your calendar app to avoid duplicate alerts.
+Product dates are stored as local calendar dates and are calculated using the device's current timezone. Calendar import and alert behavior can vary by calendar app and its notification settings. ShelfCare does not request calendar access or create calendar events directly. Calendar reminders are managed by the calendar app after you import the file. If you later change a product's dates or reminder choices, download and import an updated calendar file. Remove any old event in your calendar app to avoid duplicate alerts. Optional push reminders are separate: after explicit browser permission, the Worker sends generic expiry and routine alerts using the device's subscription and schedule metadata.
 
 Ingredient lists can be added or edited after a product is on the shelf. Open the product and choose **Review ingredient notes** to open its ingredient page. Choose **Add list** or **Edit list** there and enter one ingredient per line. ShelfCare saves the list on the device and refreshes the ingredient notes from the saved list.
 
 ### Local storage and backups
 
-ShelfCare stores data on the current browser origin. IndexedDB is the primary store for app records and product-image blobs, with local storage as a fallback. On first use, compatible legacy values under the `shelflife.*` namespace are migrated into IndexedDB. Product records use the `shelflife.products.v5` schema; the product service upgrades supported earlier product records while preserving existing product fields. Storage schema upgrades are versioned and applied sequentially.
+On a fresh local run, ShelfCare starts with its included sample shelf and routines. Adding or editing products saves the full shelf, including those samples and the user's changes, to IndexedDB in that browser's profile; uploaded product photos are stored as blobs there too. If IndexedDB is unavailable, ShelfCare falls back to local storage. The app does not write user data into the cloned source-code folder: a browser-hosted app cannot safely write files into that folder, and keeping the data out of the repository prevents personal shelf details from being committed accidentally. This same browser-local storage model is used on localhost, GitHub Pages, and Cloudflare Pages.
+
+On first use, compatible legacy values under the `shelflife.*` namespace are migrated into IndexedDB. Product records use the `shelflife.products.v5` schema; the product service upgrades supported earlier product records while preserving existing product fields. Storage schema upgrades are versioned and applied sequentially.
 
 The app does not sync data between browsers or devices. A different browser, device, or deployment hostname has a separate data store. Export a backup before clearing site data or changing origin. **Data & backup** downloads a portable JSON file containing ShelfCare records and saved product images; unrelated browser data is excluded. Import/restore from backup is not currently supported.
 
@@ -200,7 +252,6 @@ Future work also includes:
 
 - production authentication and encrypted cloud sync;
 - real barcode/product catalogue integrations;
-- push notifications for expiry and routine reminders;
 - backup import and account migration;
 - expanded accessibility and device testing;
 - optional personalised recommendations with transparent controls.

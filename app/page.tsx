@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { BarcodeMatch, CalendarCheckIn, NewProduct, Product, RoutinePeriod, RoutineStep } from "@/src/domain/models";
 import { createServiceContainer } from "@/src/services/container";
@@ -22,14 +22,16 @@ import { AccountSheet } from "@/src/features/auth/account-sheet";
 import { exportShelfCareData } from "@/src/features/auth/export-local-data";
 import { ProfileEditorSheet } from "@/src/features/auth/profile-editor-sheet";
 import { HelpSheet, SkinProfileSheet } from "@/src/features/auth/preferences-sheets";
-import { ArrowRight, BookHeart, CalendarPlus, CircleHelp, Clock3, Copy, Grid2X2, HardDrive, Heart, Home, List, Moon, PackagePlus, PencilLine, Plus, ScanBarcode, Search, ShieldCheck, SmilePlus, Sun, UserRound } from "lucide-react";
+import { ArrowRight, Bell, BookHeart, CalendarPlus, CircleHelp, Clock3, Copy, Grid2X2, HardDrive, Heart, Home, List, Moon, PackagePlus, PencilLine, Plus, ScanBarcode, Search, ShieldCheck, SmilePlus, Sun, UserRound } from "lucide-react";
 import { dateFromKey } from "@/src/domain/date";
 import { daysUntilProductExpiry } from "@/src/domain/product-life";
 import { ShelfIcon } from "@/src/ui/nav-icons";
 import { readDatabaseRecord, writeDatabaseRecord } from "@/src/platform/shelfcare-database";
+import { NotificationSettingsSheet } from "@/src/features/notifications/notification-settings-sheet";
+import { updatePushSchedule, type RoutineReminderTimes } from "@/src/features/notifications/push-client";
 
 type Tab = "Today" | "Shelf" | "Routine" | "You";
-type Overlay = "add-choice" | "add" | "scan" | "notebook" | "checkin" | "calendar" | "account" | "routine-editor" | "profile-editor" | "skin-profile" | "help" | null;
+type Overlay = "add-choice" | "add" | "scan" | "notebook" | "checkin" | "calendar" | "account" | "routine-editor" | "profile-editor" | "skin-profile" | "help" | "notifications" | null;
 
 export default function ShelfCareApp() {
   const services = useMemo(() => createServiceContainer(), []);
@@ -39,6 +41,7 @@ export default function ShelfCareApp() {
   const barcodeFeature = useBarcode(services.barcode);
   const calendarFeature = useCalendar(services.calendar);
   const insightFeature = useInsights(services.insights, calendarFeature.selectedDate);
+  const { products, shelfScore } = productFeature;
   const [activeTab, setActiveTab] = useState<Tab>("Today");
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -54,10 +57,18 @@ export default function ShelfCareApp() {
   const [skinGoals, setSkinGoals] = useState<string[]>(["Improve hydration", "Brighten complexion"]);
   const [hydrated, setHydrated] = useState(false);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const lastPushSchedule = useRef("");
   const sheetOpen = Boolean(overlay || selectedProduct);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setHydrated(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    const requestedTab = new URLSearchParams(window.location.search).get("tab");
+    if (requestedTab !== "Today" && requestedTab !== "Shelf" && requestedTab !== "Routine" && requestedTab !== "You") return;
+    const frame = window.requestAnimationFrame(() => setActiveTab(requestedTab));
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
@@ -81,7 +92,27 @@ export default function ShelfCareApp() {
     return () => { cancelled = true; };
   }, []);
 
-  const flash = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 2600); };
+  const flash = useCallback((message: string) => { setNotice(message); window.setTimeout(() => setNotice(""), 2600); }, []);
+  const pushScheduleVersion = JSON.stringify(products.map(({ id, expiresOn, openedOn, shelfLifeMonths, remindOnExpiry, remindAfterOpening }) => [id, expiresOn, openedOn, shelfLifeMonths, remindOnExpiry, remindAfterOpening]));
+
+  useEffect(() => {
+    if (!hydrated || productFeature.loading) return;
+    let cancelled = false;
+    void (async () => {
+      const savedDevice = JSON.parse(await readDatabaseRecord("shelflife.push.v1") ?? "null") as { token?: string } | null;
+      if (!savedDevice?.token || cancelled) return;
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      const version = `${pushScheduleVersion}|${morningRoutine.steps.length}|${nightRoutine.steps.length}|${timezone}`;
+      if (version === lastPushSchedule.current) return;
+      const savedTimes = JSON.parse(await readDatabaseRecord("shelflife.push.preferences.v1") ?? "null") as Partial<RoutineReminderTimes> | null;
+      await updatePushSchedule(products, {
+        morningTime: morningRoutine.steps.length ? savedTimes?.morningTime ?? null : null,
+        nightTime: nightRoutine.steps.length ? savedTimes?.nightTime ?? null : null,
+      });
+      if (!cancelled) lastPushSchedule.current = version;
+    })().catch(() => { if (!cancelled) flash("Your data was saved, but this device’s push reminders could not be refreshed."); });
+    return () => { cancelled = true; };
+  }, [hydrated, productFeature.loading, pushScheduleVersion, products, morningRoutine.steps.length, nightRoutine.steps.length, flash]);
   const openAdd = () => { setPrefill(null); setOverlay("add-choice"); };
   const addProduct = async (input: NewProduct) => {
     const result = await productFeature.add(input);
@@ -154,7 +185,6 @@ export default function ShelfCareApp() {
     { name: "Routine", icon: <Clock3 className="nav-icon" /> },
     { name: "You", icon: <UserRound className="nav-icon" /> },
   ];
-  const { products, shelfScore } = productFeature;
   const routineFeature = routinePeriod === "morning" ? morningRoutine : nightRoutine;
   const { steps, doneCount } = routineFeature;
   const otherRoutine = routinePeriod === "morning" ? nightRoutine : morningRoutine;
@@ -201,7 +231,7 @@ export default function ShelfCareApp() {
 
   const renderProfile = () => <><section className="profile-hero"><div className="profile-header"><div className="profile-avatar">{profileImage ? <Image src={profileImage} alt={`${profileName}'s profile`} width={72} height={72} unoptimized /> : profileName.charAt(0).toUpperCase()}<button className="profile-edit-button" onClick={() => setOverlay("profile-editor")} aria-label="Edit profile name and picture"><PencilLine aria-hidden="true" /></button></div><h1>{profileName}&apos;s skin diary</h1><p>{skinType}{skinGoals.length > 0 ? ` · ${skinGoals.slice(0, 2).join(" · ").toLowerCase()}` : ""}</p></div><section className="profile-stats"><div><strong>{calendarFeature.streak}</strong><span>day streak</span></div><div><strong>{products.length}</strong><span>products</span></div><div><strong>{shelfScore}%</strong><span>shelf health</span></div></section></section>
     <div className="profile-section-label"><span>YOUR NOTEBOOK</span><small>{insightFeature.favourites.length} saved</small></div><button className="notebook-entry" onClick={() => setOverlay("notebook")}><span className="notebook-entry-icon"><BookHeart aria-hidden="true" /></span><span><strong>Saved insights</strong><small>{insightFeature.favourites.length === 0 ? "Keep the care notes you want to revisit" : `${insightFeature.favourites.length} saved ${insightFeature.favourites.length === 1 ? "note" : "notes"}`}</small></span><span className="notebook-entry-arrow"><ArrowRight aria-hidden="true" /></span></button>
-    <div className="profile-section-label settings-label"><span>SETTINGS</span></div><section className="menu-list settings-menu"><button onClick={() => setOverlay("account")}><span className="menu-icon"><HardDrive aria-hidden="true" /></span><span className="menu-copy">Data & backup <small className="account-mode-label">Browser only</small></span><span>›</span></button><button onClick={() => setOverlay("skin-profile")}><span className="menu-icon"><ShieldCheck aria-hidden="true" /></span><span className="menu-copy">Skin profile</span><span>›</span></button><button onClick={() => setOverlay("help")}><span className="menu-icon"><CircleHelp aria-hidden="true" /></span><span className="menu-copy">Help & about</span><span>›</span></button></section>
+    <div className="profile-section-label settings-label"><span>SETTINGS</span></div><section className="menu-list settings-menu"><button onClick={() => setOverlay("account")}><span className="menu-icon"><HardDrive aria-hidden="true" /></span><span className="menu-copy">Data & backup <small className="account-mode-label">Browser only</small></span><span>›</span></button><button onClick={() => setOverlay("notifications")}><span className="menu-icon"><Bell aria-hidden="true" /></span><span className="menu-copy">Push reminders</span><span>›</span></button><button onClick={() => setOverlay("skin-profile")}><span className="menu-icon"><ShieldCheck aria-hidden="true" /></span><span className="menu-copy">Skin profile</span><span>›</span></button><button onClick={() => setOverlay("help")}><span className="menu-icon"><CircleHelp aria-hidden="true" /></span><span className="menu-copy">Help & about</span><span>›</span></button></section>
     <div className="care-note"><p><strong>A kinder beauty shelf.</strong><br />ShelfCare helps you use what you own and waste a little less.</p></div></>;
 
   if (!hydrated) return <main className="app-shell"><div className="phone-app"><div className="app-startup" role="status" aria-live="polite"><strong>ShelfCare</strong><span>Opening your shelf…</span></div></div></main>;
@@ -219,6 +249,7 @@ export default function ShelfCareApp() {
     {overlay === "profile-editor" && <ProfileEditorSheet name={profileName} imageUrl={profileImage} onClose={() => setOverlay(null)} onSave={saveProfile} />}
     {overlay === "skin-profile" && <SkinProfileSheet initialSkin={skinType} initialGoals={skinGoals} onClose={() => setOverlay(null)} onSave={saveSkinProfile} />}
     {overlay === "help" && <HelpSheet onClose={() => setOverlay(null)} />}
+    {overlay === "notifications" && <NotificationSettingsSheet products={products} morningAvailable={morningRoutine.steps.length > 0} nightAvailable={nightRoutine.steps.length > 0} onClose={() => setOverlay(null)} onNotice={flash} />}
     {overlay === "account" && <AccountSheet onClose={() => setOverlay(null)} onExport={async () => { const count = await exportShelfCareData(); flash(`Backup downloaded with ${count} saved ${count === 1 ? "section" : "sections"}`); }} />}
     {selectedProduct && <ProductDetailsSheet product={selectedProduct} ingredients={services.ingredients} onClose={() => setSelectedProduct(null)} onNotice={flash} onUpdate={updateProduct} />}
   </div></main>;
