@@ -12,6 +12,8 @@ A calm, mobile-first companion for makeup, skincare, routines, and better beauty
 ![Tests](https://img.shields.io/badge/tests-passing-F4DCC7?style=flat-square&logo=checkmarx&logoColor=383838)
 ![Mobile first](https://img.shields.io/badge/mobile-first-F8EDEB?style=flat-square&logo=pwa&logoColor=383838)
 
+<img src="public/og.png" alt="ShelfCare app preview showing the mobile home screen" width="900" />
+
 </div>
 
 ---
