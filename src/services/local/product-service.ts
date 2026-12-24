@@ -131,6 +131,7 @@ export class LocalProductTrackingService implements ProductTrackingService {
   }
 
   async update(productId: string, changes: Partial<Pick<Product, "openedOn" | "expiresOn" | "shelfLifeMonths" | "remindOnExpiry" | "remindAfterOpening" | "ingredients">>): Promise<Result<Product>> {
+    await this.migrateLegacy();
     const current = await this.storage.read();
     if (!current.ok) return current;
     const product = current.value.find((item) => item.id === productId);
