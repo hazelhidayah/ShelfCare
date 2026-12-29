@@ -6,6 +6,7 @@ ShelfCare is a mobile-first progressive web app. Its frontend follows ports-and-
 
 | Service | Owns | Contract |
 |---|---|---|
+| Authentication | Optional account identity and browser session only | `AuthenticationService` |
 | Product tracking | Product inventory, expiry and shelf health inputs | `ProductTrackingService` |
 | Barcode | Barcode-to-product lookup only | `BarcodeService` |
 | Ingredients | Ingredient risk/profile analysis only | `IngredientService` |
@@ -13,9 +14,9 @@ ShelfCare is a mobile-first progressive web app. Its frontend follows ports-and-
 | Insights | Daily insight rotation and saved notebook | `InsightService` |
 | Calendar | Daily skin diary, routine history and product usage | `CalendarService` |
 
-The contracts live in `src/services/contracts.ts`. Concrete adapters live under `src/services/local`. `src/services/container.ts` is the composition root and is the only module allowed to construct implementations.
+The contracts live in `src/services/contracts.ts`. Browser-local adapters live under `src/services/local`, and optional provider adapters live under `src/services/remote`. `src/services/container.ts` is the composition root and is the only module allowed to construct implementations.
 
-The current prototype uses local adapters so it works offline and requires no account. Each adapter can be replaced independently by an HTTP client when a separately deployed backend is available. UI feature modules must not import concrete service adapters.
+The current prototype uses local adapters so it works offline and requires no account. Optional email/password authentication uses a Supabase Auth adapter when public project configuration is supplied; this adapter stores account identity and session only, never ShelfCare records. All product, diary, routine, profile, ingredient and photo data remain in browser storage. Each adapter can be replaced independently by an HTTP client when a separately deployed backend is available. UI feature modules must not import concrete service adapters.
 
 ## Dependency rule
 

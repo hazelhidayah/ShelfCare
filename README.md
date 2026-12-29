@@ -39,6 +39,7 @@ The app brings product tracking, expiry awareness, daily skin notes, and routine
 | **Insight notebook** | Save daily insights to revisit later. |
 | **Calendar history** | Browse saved daily check-ins by date. |
 | **Local storage and export** | Stores data in the current browser's IndexedDB, with a local-storage fallback. Download a JSON backup of ShelfCare data and saved product photos. |
+| **Optional account** | Create an account or sign in with Supabase Auth. Signing in does not sync ShelfCare records; they remain in this browser. |
 
 ## Product principles
 
@@ -197,6 +198,19 @@ npm audit --omit=dev
 
 ## Data and privacy
 
+### Optional sign-in
+
+ShelfCare can be used without an account. Optional email/password sign-in is handled by Supabase Auth; it stores account identity and authentication credentials with Supabase, but ShelfCare does not create Supabase tables or upload products, photos, routines, diary notes, profile details, or ingredient lists. The authentication session is stored separately from ShelfCare records in this browser. Signing out ends the current browser session and leaves local ShelfCare data untouched.
+
+To enable account sign-in:
+
+1. Create a Supabase project and enable email/password authentication.
+2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from the project's Connect/API settings. The publishable key is intended for browser apps; never put a Supabase secret or service-role key in these variables.
+3. In Supabase Authentication URL Configuration, set the site URL to your app and allow local and production login redirects, including `http://localhost:3000/**` and `https://shelfcare.pages.dev/**`.
+4. Add the same `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as build environment variables in Cloudflare Pages, then rebuild the deployment.
+
+The app includes registration, sign-in, password reset, and sign-out. Password reset and email confirmation links return to `/login`. See the [Supabase email/password guide](https://supabase.com/docs/guides/auth/passwords) and [redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls) for project configuration.
+
 ### Product dates and reminders
 
 ShelfCare keeps two dates separate:
@@ -252,7 +266,7 @@ The next major ShelfCare update is a dedicated **Community** tab, making shared 
 
 Future work also includes:
 
-- production authentication and encrypted cloud sync;
+- encrypted cloud sync;
 - real barcode/product catalogue integrations;
 - backup import and account migration;
 - expanded accessibility and device testing;

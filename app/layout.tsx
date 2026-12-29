@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import "@fontsource-variable/lora";
 import "@fontsource-variable/sora";
 import "./globals.css";
+import { AppProviders } from "./providers";
 
 export async function generateMetadata(): Promise<Metadata> {
   const headerList = await headers();
@@ -33,7 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body><AppProviders>{children}</AppProviders></body>
     </html>
   );
 }

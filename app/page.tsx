@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { BarcodeMatch, CalendarCheckIn, NewProduct, Product, RoutinePeriod, RoutineStep } from "@/src/domain/models";
-import { createServiceContainer } from "@/src/services/container";
+import { useAppServices } from "./providers";
+import { useAuthSession } from "@/src/features/auth/auth-session-context";
 import { useProductTracking } from "@/src/features/products/use-product-tracking";
 import { useRoutine } from "@/src/features/routines/use-routine";
 import { RoutineEditorSheet } from "@/src/features/routines/routine-editor-sheet";
@@ -19,6 +20,7 @@ import { useCalendar } from "@/src/features/calendar/use-calendar";
 import { CheckInSheet } from "@/src/features/calendar/check-in-sheet";
 import { MonthCalendarSheet } from "@/src/features/calendar/month-calendar-sheet";
 import { AccountSheet } from "@/src/features/auth/account-sheet";
+import { AccountAccessCard } from "@/src/features/auth/account-access-card";
 import { exportShelfCareData } from "@/src/features/auth/export-local-data";
 import { ProfileEditorSheet } from "@/src/features/auth/profile-editor-sheet";
 import { HelpSheet, SkinProfileSheet } from "@/src/features/auth/preferences-sheets";
@@ -34,7 +36,8 @@ type Tab = "Today" | "Shelf" | "Routine" | "You";
 type Overlay = "add-choice" | "add" | "scan" | "notebook" | "checkin" | "calendar" | "account" | "routine-editor" | "profile-editor" | "skin-profile" | "help" | "notifications" | null;
 
 export default function ShelfCareApp() {
-  const services = useMemo(() => createServiceContainer(), []);
+  const services = useAppServices();
+  const authSession = useAuthSession();
   const productFeature = useProductTracking(services.products);
   const morningRoutine = useRoutine(services.routines, "morning");
   const nightRoutine = useRoutine(services.routines, "night");

@@ -1,4 +1,4 @@
-export type AppErrorCode = "validation" | "not_found" | "storage" | "network" | "unavailable";
+export type AppErrorCode = "validation" | "not_found" | "storage" | "network" | "authentication" | "unavailable";
 
 export type AppError = Readonly<{
   code: AppErrorCode;

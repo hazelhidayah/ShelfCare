@@ -1,5 +1,15 @@
 import { Result } from "@/src/core/result";
-import { BarcodeMatch, CalendarCheckIn, CalendarDay, IngredientFinding, Insight, NewProduct, Product, RoutinePeriod, RoutineStep } from "@/src/domain/models";
+import { AuthUser, BarcodeMatch, CalendarCheckIn, CalendarDay, IngredientFinding, Insight, NewProduct, Product, RoutinePeriod, RoutineStep, SignUpResult } from "@/src/domain/models";
+
+export interface AuthenticationService {
+  readonly configured: boolean;
+  subscribe(listener: (user: AuthUser | null) => void): () => void;
+  signIn(email: string, password: string): Promise<Result<AuthUser>>;
+  signUp(email: string, password: string, redirectTo: string): Promise<Result<SignUpResult>>;
+  sendPasswordReset(email: string, redirectTo: string): Promise<Result<void>>;
+  updatePassword(password: string): Promise<Result<void>>;
+  signOut(): Promise<Result<void>>;
+}
 
 // Every bounded context owns its contract. UI code never imports an adapter.
 export interface ProductTrackingService {
@@ -36,6 +46,7 @@ export interface CalendarService {
 }
 
 export type ServiceContainer = Readonly<{
+  auth: AuthenticationService;
   products: ProductTrackingService;
   barcode: BarcodeService;
   ingredients: IngredientService;
