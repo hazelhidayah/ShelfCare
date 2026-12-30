@@ -41,6 +41,19 @@ The app brings product tracking, expiry awareness, daily skin notes, and routine
 | **Local storage and export** | Stores data in the current browser's IndexedDB, with a local-storage fallback. Download a JSON backup of ShelfCare data and saved product photos. |
 | **Optional account** | Create an account or sign in with Supabase Auth. Signing in does not sync ShelfCare records; they remain in this browser. |
 
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Application | Next.js 16 app structure, React 19, and TypeScript |
+| Styling and icons | Tailwind CSS 4, project CSS, and Lucide React |
+| Build and local runtime | Vite with vinext |
+| Browser data | IndexedDB with a `localStorage` fallback; photos are stored as blobs in the browser |
+| Optional authentication | Supabase Auth for account identity and sessions; it does not store ShelfCare records |
+| Hosting | Cloudflare Pages or GitHub Pages |
+| Optional push reminders | Cloudflare Worker and D1, isolated from product and diary data |
+| Quality checks | ESLint, TypeScript, and Node.js test runner |
+
 ## Product principles
 
 - **Local-first:** every feature works without creating an account.
