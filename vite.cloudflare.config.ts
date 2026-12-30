@@ -10,6 +10,8 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: [
+      { find: "next/link", replacement: fileURLToPath(new URL("./cloudflare/link.ts", import.meta.url)) },
+      { find: "next/navigation", replacement: fileURLToPath(new URL("./cloudflare/navigation.ts", import.meta.url)) },
       { find: "next/image", replacement: fileURLToPath(new URL("./src/ui/static-image.tsx", import.meta.url)) },
       { find: "@", replacement: repositoryRoot },
     ],

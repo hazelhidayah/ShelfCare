@@ -23,3 +23,17 @@ test("the static package supports Cloudflare Pages without changing the GitHub d
   assert.match(cloudflareHtml, /<div id="root"><\/div>/);
   assert.doesNotMatch(cloudflareHtml, /vinext\.navigationRuntime/);
 });
+
+test("Cloudflare mounts the service providers and renders the login route", async () => {
+  const entry = await readFile(path.join(root, "cloudflare/main.tsx"), "utf8");
+  const viteConfig = await readFile(path.join(root, "vite.cloudflare.config.ts"), "utf8");
+  const linkAdapter = await readFile(path.join(root, "cloudflare/link.ts"), "utf8");
+  const navigationAdapter = await readFile(path.join(root, "cloudflare/navigation.ts"), "utf8");
+
+  assert.match(entry, /<AppProviders>\{isLoginRoute \? <LoginScreen \/> : <ShelfCare \/>}<\/AppProviders>/);
+  assert.match(entry, /window\.location\.pathname[\s\S]*=== "\/login"/);
+  assert.match(viteConfig, /next\/link/);
+  assert.match(viteConfig, /next\/navigation/);
+  assert.match(linkAdapter, /createElement\("a"/);
+  assert.match(navigationAdapter, /window\.location\.replace/);
+});
