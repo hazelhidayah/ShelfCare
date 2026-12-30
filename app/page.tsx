@@ -60,6 +60,7 @@ export default function ShelfCareApp() {
   const [skinGoals, setSkinGoals] = useState<string[]>(["Improve hydration", "Brighten complexion"]);
   const [hydrated, setHydrated] = useState(false);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const filterListRef = useRef<HTMLDivElement | null>(null);
   const lastPushSchedule = useRef("");
   const sheetOpen = Boolean(overlay || selectedProduct);
 
@@ -74,6 +75,10 @@ export default function ShelfCareApp() {
     const frame = window.requestAnimationFrame(() => setActiveTab(requestedTab));
     return () => window.cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => {
+    filterListRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+  }, [filter]);
 
   useEffect(() => {
     if (sheetOpen && !returnFocus.current) returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -211,6 +216,7 @@ export default function ShelfCareApp() {
 
   const renderShelf = () => {
     const filters = ["All", "Favourites", "Skincare", "Suncare", "Makeup", "Haircare", "Bodycare", "Expiring soon", "Recently added"];
+    const orderedFilters = filter === "All" ? filters : [filter, ...filters.filter((item) => item !== filter)];
     let visible = [...products];
     if (filter === "Favourites") visible = visible.filter((product) => product.favourite);
     else if (filter === "Expiring soon") visible = visible.filter((product) => daysUntilProductExpiry(product) < 30);
@@ -223,7 +229,7 @@ export default function ShelfCareApp() {
     return <><section className="page-header"><div><h1>My Shelf</h1><p>{products.length} products · {expiringCount} need attention</p></div><button className="circle-button" onClick={() => setOverlay("scan")} aria-label="Scan a barcode"><ScanBarcode aria-hidden="true" /></button></section>
       <section className="shelf-overview"><div className="mini-score"><strong>{shelfScore}%</strong><span>shelf health</span><button className="score-help" onClick={() => setOverlay("help")}>How it works</button></div><div><button className="summary-expiry-button" onClick={showExpiringSoon} aria-label={`Show ${expiringCount} products expiring soon`}><span><i className="dot coral-dot" />{expiringCount} expiring soon</span><strong><span className="summary-view-label">View</span><ArrowRight aria-hidden="true" /></strong></button><span><i className="dot olive-dot" />{products.length - expiringCount} looking good</span></div></section>
       <label className="shelf-search"><Search aria-hidden="true" /><span className="sr-only">Search products</span><input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search products or brands" /></label>
-      <div className="shelf-tools"><div className="shelf-results-bar"><span aria-live="polite">{visible.length} {visible.length === 1 ? "product" : "products"}</span><div className="layout-toggle" role="group" aria-label="Inventory layout"><button className={shelfLayout === "grid" ? "active" : ""} onClick={() => setShelfLayout("grid")} aria-label="Grid layout" aria-pressed={shelfLayout === "grid"}><Grid2X2 aria-hidden="true" /></button><button className={shelfLayout === "list" ? "active" : ""} onClick={() => setShelfLayout("list")} aria-label="List layout" aria-pressed={shelfLayout === "list"}><List aria-hidden="true" /></button></div></div><div className="filter-rail"><div className="filters">{filters.map((item) => <button key={item} className={filter === item ? "active" : ""} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</button>)}</div></div></div>
+      <div className="shelf-tools"><div className="shelf-results-bar"><span aria-live="polite">{visible.length} {visible.length === 1 ? "product" : "products"}</span><div className="layout-toggle" role="group" aria-label="Inventory layout"><button className={shelfLayout === "grid" ? "active" : ""} onClick={() => setShelfLayout("grid")} aria-label="Grid layout" aria-pressed={shelfLayout === "grid"}><Grid2X2 aria-hidden="true" /></button><button className={shelfLayout === "list" ? "active" : ""} onClick={() => setShelfLayout("list")} aria-label="List layout" aria-pressed={shelfLayout === "list"}><List aria-hidden="true" /></button></div></div><div className="filter-rail"><div className="filters" ref={filterListRef}>{orderedFilters.map((item) => <button key={item} className={filter === item ? "active" : ""} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</button>)}</div></div></div>
       {productFeature.loading ? <div className="loading-card">Loading your shelf…</div> : visible.length === 0 ? <div className="loading-card">No products match this filter.</div> : <section className={`shelf-products ${shelfLayout}`}>{visible.map((p) => <ProductCard key={p.id} product={p} layout={shelfLayout} onSelect={setSelectedProduct} onToggleFavourite={(product) => void toggleProductFavourite(product)} />)}</section>}
     </>;
   };
