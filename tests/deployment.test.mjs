@@ -29,6 +29,7 @@ test("Cloudflare mounts the service providers and renders the login route", asyn
   const viteConfig = await readFile(path.join(root, "vite.cloudflare.config.ts"), "utf8");
   const linkAdapter = await readFile(path.join(root, "cloudflare/link.ts"), "utf8");
   const navigationAdapter = await readFile(path.join(root, "cloudflare/navigation.ts"), "utf8");
+  const app = await readFile(path.join(root, "app/page.tsx"), "utf8");
 
   assert.match(entry, /<AppProviders>\{isLoginRoute \? <LoginScreen \/> : <ShelfCare \/>}<\/AppProviders>/);
   assert.match(entry, /window\.location\.pathname[\s\S]*=== "\/login"/);
@@ -36,4 +37,5 @@ test("Cloudflare mounts the service providers and renders the login route", asyn
   assert.match(viteConfig, /next\/navigation/);
   assert.match(linkAdapter, /createElement\("a"/);
   assert.match(navigationAdapter, /window\.location\.replace/);
+  assert.match(app, /<span>ACCOUNT<\/span><\/div><AccountAccessCard/);
 });
